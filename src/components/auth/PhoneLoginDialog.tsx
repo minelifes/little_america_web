@@ -2,6 +2,7 @@ import { useState } from "react";
 import Box from "@mui/material/Box";
 import Dialog from "@mui/material/Dialog";
 import FlatTextField from "../common/FlatTextField";
+import PasswordField from "../common/PasswordField";
 import AuthSubmitButton from "./AuthSubmitButton";
 import AuthCheckbox from "./AuthCheckbox";
 import TurnstileWidget from "./TurnstileWidget";
@@ -55,6 +56,10 @@ export default function PhoneLoginDialog() {
 
   const phoneValid = phone.length === 9;
   const agreed = agreedPrivacy && agreedTerms;
+  // Only meaningful on the "setPassword" step (a brand-new password, subject
+  // to the same 8-char minimum as register) — the "password" step's field
+  // is for an already-set password, so no length rule applies there.
+  const passwordTooShort = step === "setPassword" && password.length > 0 && !isPasswordValid(password);
 
   const handlePhoneChange = (value: string) => {
     setPhone(parsePhoneDigits(value));
@@ -242,9 +247,8 @@ export default function PhoneLoginDialog() {
 
           {step === "password" && (
             <>
-              <FlatTextField
+              <PasswordField
                 placeholder="Пароль"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoFocus
@@ -276,16 +280,26 @@ export default function PhoneLoginDialog() {
                 Для номера {formatPhoneDisplay(phone)} ще не встановлено
                 пароль. Придумайте його, щоб увійти.
               </Box>
-              <FlatTextField
+              <PasswordField
                 placeholder="Пароль"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoFocus
               />
-              <FlatTextField
+              <Box
+                sx={{
+                  mt: -1,
+                  fontSize: 12,
+                  color: passwordTooShort ? "#e53935" : colors.additionalTextColor,
+                }}
+                role={passwordTooShort ? "alert" : undefined}
+              >
+                {passwordTooShort
+                  ? "Пароль занадто короткий — потрібно щонайменше 8 символів."
+                  : "Пароль має містити щонайменше 8 символів."}
+              </Box>
+              <PasswordField
                 placeholder="Повторіть пароль"
-                type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />

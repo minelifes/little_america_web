@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import FlatTextField from "../common/FlatTextField";
+import PasswordField from "../common/PasswordField";
 import AuthDrawerLayout from "./AuthDrawerLayout";
 import AuthSubmitButton from "./AuthSubmitButton";
 import AuthLinkRow from "./AuthLinkRow";
@@ -54,6 +55,10 @@ export default function RegisterScreen() {
     isEmailValid(email) &&
     isPasswordValid(password) &&
     confirmPassword === password;
+
+  // Shown only once the user has started typing — an empty field isn't
+  // "too short" yet, it just hasn't been filled in.
+  const passwordTooShort = password.length > 0 && !isPasswordValid(password);
 
   const handleSubmit = async () => {
     if (!valid || isSubmitting) return;
@@ -135,15 +140,25 @@ export default function RegisterScreen() {
         Використовується лише для підтвердження акаунту — вхід буде за номером
         телефону.
       </Box>
-      <FlatTextField
+      <PasswordField
         placeholder="Пароль"
-        type="password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      <FlatTextField
+      <Box
+        sx={{
+          mt: -1,
+          fontSize: 12,
+          color: passwordTooShort ? "#e53935" : colors.additionalTextColor,
+        }}
+        role={passwordTooShort ? "alert" : undefined}
+      >
+        {passwordTooShort
+          ? "Пароль занадто короткий — потрібно щонайменше 8 символів."
+          : "Пароль має містити щонайменше 8 символів."}
+      </Box>
+      <PasswordField
         placeholder="Повторіть пароль"
-        type="password"
         value={confirmPassword}
         onChange={(e) => setConfirmPassword(e.target.value)}
       />

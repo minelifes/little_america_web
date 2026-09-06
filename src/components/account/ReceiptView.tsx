@@ -9,7 +9,6 @@ import NetworkImage from "../common/NetworkImage";
 import { storageImageUrl, useBonuses } from "../../api/constants";
 import { colors } from "../../theme/theme";
 import { formatUkrainianDateTime } from "../../utils/date";
-import { buildReceiptPdf } from "../../utils/receiptPdf";
 import type { OrderDetail } from "../../api/types";
 
 export const RECEIPT_ACCENT_PINK = "#DD5D79";
@@ -35,10 +34,18 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
     if (isBuildingPdf) return;
     setIsBuildingPdf(true);
     try {
-      // jsPDF's layout work below is synchronous and CPU-bound, so without
-      // yielding a frame first the button would just freeze straight into
-      // the finished download with the spinner never actually painting.
-      await new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+      // jsPDF + the embedded PT Mono font (~90KB of base64) are only ever
+      // needed by the small fraction of visitors who actually click this
+      // button — dynamic import keeps them out of every other page's
+      // bundle entirely instead of just riding along because ReceiptView
+      // happens to be on the same page. The Promise.all yields a frame
+      // regardless of how fast the import resolves (e.g. already cached),
+      // so the spinner always actually gets to paint before the
+      // synchronous, CPU-bound PDF layout work below blocks the thread.
+      const [{ buildReceiptPdf }] = await Promise.all([
+        import("../../utils/receiptPdf"),
+        new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))),
+      ]);
       const doc = buildReceiptPdf(order);
       doc.save(`Чек №${order.number}.pdf`);
     } finally {
