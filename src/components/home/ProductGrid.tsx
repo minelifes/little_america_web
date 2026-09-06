@@ -14,6 +14,14 @@ interface ProductGridProps {
   showMoreButton?: boolean;
   /** e.g. render a "+300 ₴" style badge instead of the default discount chip */
   badgeText?: (product: OptimizedProductModel) => string | undefined;
+  /** Set only when this grid is the above-the-fold, first-content instance
+   * (Home's "НОВИНКИ + ПОПУЛЯРНІ ТОВАРИ") — marks just the first card's
+   * image eager/high-priority instead of the default lazy, since that's
+   * typically the page's LCP element. Leave false for grids further down a
+   * page (e.g. ProductPage's "Схожі товари"), where lazy is correct and
+   * marking anything high-priority would only compete with the real LCP
+   * image for bandwidth. */
+  prioritizeFirst?: boolean;
 }
 
 // Ported from lib/resources/widgets/new_and_popular_products.dart
@@ -24,6 +32,7 @@ export default function ProductGrid({
   isError = false,
   showMoreButton = true,
   badgeText,
+  prioritizeFirst = false,
 }: ProductGridProps) {
   const width = useWindowWidth();
   const isMobileView = width < 750;
@@ -59,7 +68,9 @@ export default function ProductGrid({
           ) : isError ? (
             <Box sx={{ py: 4, color: "text.secondary", fontSize: 14 }}>Не вдалося завантажити товари</Box>
           ) : (
-            products.map((p) => <ProductCard key={p.id} product={p} badgeText={badgeText?.(p)} />)
+            products.map((p, i) => (
+              <ProductCard key={p.id} product={p} badgeText={badgeText?.(p)} priority={prioritizeFirst && i === 0} />
+            ))
           )}
         </Box>
       </Box>

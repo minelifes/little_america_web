@@ -14,10 +14,13 @@ interface ProductCardProps {
   width?: number | string;
   /** Overrides the default "-X%" discount chip with a custom badge (e.g. "+300 ₴"). */
   badgeText?: string;
+  /** Passed straight through to NetworkImage — see its doc comment. Only
+   * ever set by ProductGrid on the first card of an above-the-fold grid. */
+  priority?: boolean;
 }
 
 // Ported from lib/resources/widgets/product_item.dart
-export default function ProductCard({ product, width = 264, badgeText }: ProductCardProps) {
+export default function ProductCard({ product, width = 264, badgeText, priority = false }: ProductCardProps) {
   const cart = useCart();
   const [cartHover, setCartHover] = useState(false);
   const finalPrice = product.price - (product.price * product.discount) / 100;
@@ -44,7 +47,7 @@ export default function ProductCard({ product, width = 264, badgeText }: Product
   return (
     <Box sx={{ width, minHeight: 380, display: "flex", flexDirection: "column" }}>
       <Box sx={{ width, height: 200, flexShrink: 0, position: "relative" }}>
-        <NetworkImage src={prepareImageUrl(product.image)} alt={product.title} />
+        <NetworkImage src={prepareImageUrl(product.image)} alt={product.title} priority={priority} />
         {badge && (
           <Box
             sx={{

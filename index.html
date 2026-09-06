@@ -35,17 +35,11 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta property="twitter:domain" content="littleamerica.store">
 
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-206698556-1">
-    </script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'UA-206698556-1');
-    </script>
-
-    <!-- Global site tag (gtag.js) - Google Analytics -->
+    <!-- Global site tag (gtag.js) - Google Analytics (GA4 only — the old
+         Universal Analytics property, UA-206698556-1, was removed: UA
+         stopped processing hits in July 2023, so that script was loading
+         and executing gtag.js a second time for a property that discards
+         every event it receives — pure main-thread cost for zero data. -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZQN61HGPJX"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -55,7 +49,11 @@
       gtag('config', 'G-ZQN61HGPJX');
     </script>
 
-    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyARb20eAx7B6UiunYPApAOYAYX-0O8HNS4"></script>
+    <!-- The Google Maps JS SDK (maps.googleapis.com/maps/api/js) was removed
+         from here — ContactsPage.tsx embeds the map via a plain <iframe>
+         (Google Maps Embed URL), which needs no API key/SDK at all. The SDK
+         script was a render-blocking (no async/defer) load on every single
+         page for an API nothing in this app calls. -->
 
   </head>
   <body>

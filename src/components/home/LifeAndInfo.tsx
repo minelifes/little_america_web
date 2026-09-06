@@ -1,4 +1,7 @@
 import Box from "@mui/material/Box";
+// Weight 300 is only used here (and on ContactsPage) — see main.tsx's doc
+// comment on why it's imported per-component instead of globally.
+import "@fontsource/comfortaa/300.css";
 import ToProductButton from "../common/ToProductButton";
 import { backgroundGradient } from "../../theme/gradients";
 import { ROUTES } from "../../routes";

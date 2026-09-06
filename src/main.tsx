@@ -5,9 +5,15 @@ import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-import "@fontsource/comfortaa/300.css";
+// Only the weights used almost everywhere (Header, buttons, body text,
+// headings) are loaded globally, up front — every page needs these, so
+// there's nothing to gain by deferring them. Weights used by only one or
+// two routes (300: Home's LifeAndInfo + Contacts; 500: About/Category hero)
+// are imported directly in those components instead, so route-based code
+// splitting (see App.tsx) keeps them out of every other page's critical
+// render path — e.g. the Products/Order/Account pages never needed weight
+// 500 at all, but used to fetch it anyway just because Home and About did.
 import "@fontsource/comfortaa/400.css";
-import "@fontsource/comfortaa/500.css";
 import "@fontsource/comfortaa/600.css";
 import "@fontsource/comfortaa/700.css";
 import "./index.css";

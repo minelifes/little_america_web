@@ -1,4 +1,7 @@
 import Box from "@mui/material/Box";
+// Weight 500 is only used here and on CategoryHero — see main.tsx's doc
+// comment on why it's imported per-component instead of globally.
+import "@fontsource/comfortaa/500.css";
 import useWindowWidth from "../../hooks/useWindowWidth";
 import headerBg from "../../assets/about/about_us_header_1.webp";
 import headerPhoto from "../../assets/about/about_us_header_2.webp";

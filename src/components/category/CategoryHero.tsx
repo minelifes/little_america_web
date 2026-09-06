@@ -1,4 +1,7 @@
 import Box from "@mui/material/Box";
+// Weight 500 is only used here and on AboutHero — see main.tsx's doc
+// comment on why it's imported per-component instead of globally.
+import "@fontsource/comfortaa/500.css";
 import { CATEGORY_STORAGE_URL } from "../../api/constants";
 import type { CategoryModel } from "../../api/types";
 

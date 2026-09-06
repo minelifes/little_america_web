@@ -8,6 +8,14 @@ interface NetworkImageProps {
   radius?: number;
   fit?: "cover" | "contain" | "fill";
   sx?: SxProps<Theme>;
+  /** Set on the single image expected to be the page's LCP element (e.g.
+   * the first card in Home's above-the-fold product grid) — everywhere
+   * else defaults to lazy, which is right for images below the fold or
+   * behind a click (product grids further down a page, gallery thumbnails,
+   * etc). Lighthouse's "LCP request discovery" flagged exactly this: a
+   * lazy-loaded image can't be the LCP element without hurting LCP, since
+   * the browser deliberately delays even starting the fetch for it. */
+  priority?: boolean;
 }
 
 // Ported from lib/resources/widgets/app_network_image.dart — a rounded,
@@ -18,6 +26,7 @@ export default function NetworkImage({
   radius = 16,
   fit = "cover",
   sx,
+  priority = false,
 }: NetworkImageProps) {
   return (
     <Box
@@ -35,7 +44,8 @@ export default function NetworkImage({
         component="img"
         src={src}
         alt={alt}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : undefined}
         onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
           (e.currentTarget as HTMLImageElement).style.display = "none";
         }}

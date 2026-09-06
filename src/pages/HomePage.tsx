@@ -56,6 +56,7 @@ export default function HomePage() {
           products={newProducts ?? []}
           isLoading={newLoading}
           isError={newError}
+          prioritizeFirst
         />
 
         <GradientLine padding="170px 16px 16px 16px" />

@@ -1,4 +1,8 @@
 import Box from "@mui/material/Box";
+// Weight 300 is only used here/ContactInfoColumn (and Home's LifeAndInfo) —
+// see main.tsx's doc comment on why it's imported per-page instead of
+// globally.
+import "@fontsource/comfortaa/300.css";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import ContactInfoColumn from "../components/contacts/ContactInfoColumn";
