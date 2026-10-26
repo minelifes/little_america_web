@@ -1,6 +1,7 @@
 import Box from "@mui/material/Box";
 import NetworkImage from "../common/NetworkImage";
 import { colors } from "../../theme/theme";
+import { cartItemKey } from "../../cart/CartContext";
 import type { CartItem } from "../../api/types";
 
 interface OrderSummaryProps {
@@ -17,7 +18,7 @@ export default function OrderSummary({ items, subtotal, deliveryFee = 0 }: Order
     <Box sx={{ borderRadius: "16px", backgroundColor: "rgba(0,0,0,0.03)", p: 3 }}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {items.map((item) => (
-          <Box key={item.productId} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Box key={cartItemKey(item)} sx={{ display: "flex", alignItems: "center", gap: 2 }}>
             <Box sx={{ width: 64, height: 64, flexShrink: 0 }}>
               <NetworkImage src={item.productImage} alt={item.productTitle} radius={8} />
             </Box>
@@ -33,7 +34,9 @@ export default function OrderSummary({ items, subtotal, deliveryFee = 0 }: Order
               >
                 {item.productTitle}
               </Box>
-              <Box sx={{ mt: "2px", fontSize: 12, color: colors.additionalTextColor }}>x {item.count}</Box>
+              <Box sx={{ mt: "2px", fontSize: 12, color: colors.additionalTextColor }}>
+                {item.smell ? `${item.smell.title} · ` : ""}x {item.count}
+              </Box>
             </Box>
             <Box component="span" sx={{ fontSize: 14, fontWeight: 700, flexShrink: 0 }}>
               {item.sum.toFixed(0)} UAH

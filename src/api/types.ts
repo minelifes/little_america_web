@@ -91,12 +91,23 @@ export interface ProductModel {
   price: number;
   /** Bonus/loyalty points this product earns when purchased — see WalletService on the backend. 0/absent means no bonus. */
   bonus?: number;
+  /** Variants (size/color/flavor/...) the customer must pick from — empty/absent when the product has none. */
+  smells?: ProductSmell[];
 }
 
-// Ported from lib/app/models/cart_item.dart. Variant/"smell" selection
-// (size/color/flavor) isn't ported yet, so identity is just the product id.
+// Ported from lib/app/models/product_smell.dart — one selectable variant.
+export interface ProductSmell {
+  id: number;
+  title: string;
+}
+
+// Ported from lib/app/models/cart_item.dart. Identity is productId + smell id
+// (same as the Flutter CartItem's ==/hashCode), so the same product in two
+// different variants is two separate cart lines.
 export interface CartItem {
   productId: number;
+  /** Selected variant, if the product has any. */
+  smell?: ProductSmell;
   productTitle: string;
   productPrice: number;
   productImage: string;
@@ -201,6 +212,8 @@ export interface OrderDetailModel {
   isPresent: boolean;
   promoDiscount: number;
   promocode?: string;
+  /** Selected variant — both are persisted on the order line (order_product.ps_id / ps_title). */
+  smellId?: number;
   smellTitle?: string;
 }
 

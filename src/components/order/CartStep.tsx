@@ -5,7 +5,7 @@ import NetworkImage from "../common/NetworkImage";
 import NumericStepper from "../common/NumericStepper";
 import CloseIcon from "../common/CloseIcon";
 import ToProductButton from "../common/ToProductButton";
-import { useCart } from "../../cart/CartContext";
+import { cartItemKey, useCart } from "../../cart/CartContext";
 import { colors } from "../../theme/theme";
 import { iconHoverSx } from "../../theme/interactions";
 import { ROUTES } from "../../routes";
@@ -29,7 +29,7 @@ export default function CartStep({ onNext }: { onNext: () => void }) {
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {cart.items.map((item) => (
           <Box
-            key={item.productId}
+            key={cartItemKey(item)}
             sx={{
               display: "flex",
               alignItems: "center",
@@ -46,12 +46,15 @@ export default function CartStep({ onNext }: { onNext: () => void }) {
 
             <Box sx={{ flex: "1 1 200px", minWidth: 160 }}>
               <Box sx={{ fontSize: 15, fontWeight: 700 }}>{item.productTitle}</Box>
+              {item.smell && (
+                <Box sx={{ mt: "2px", fontSize: 13, color: colors.additionalTextColor }}>{item.smell.title}</Box>
+              )}
               <Box sx={{ mt: "4px", fontSize: 13, color: colors.additionalTextColor }}>x {item.count}</Box>
             </Box>
 
             <NumericStepper
               value={item.count}
-              onChange={(count) => cart.changeCount(item.productId, count)}
+              onChange={(count) => cart.changeCount(item, count)}
               minValue={1}
             />
 
@@ -61,7 +64,7 @@ export default function CartStep({ onNext }: { onNext: () => void }) {
 
             <Box
               component="button"
-              onClick={() => cart.removeItem(item.productId)}
+              onClick={() => cart.removeItem(item)}
               aria-label="Видалити товар"
               sx={{
                 background: "none",

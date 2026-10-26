@@ -101,6 +101,8 @@ export default function Footer() {
           <Box sx={{ ...dim, mt: 2, mb: 2 }}>093 706 2276</Box>
           <Box sx={{ fontSize: 14 }}>З приводу співпраці:</Box>
           <Box sx={{ ...dim, mt: 2, mb: 2 }}>066 409 4751</Box>
+          <Box sx={{ fontSize: 14 }}>Email:</Box>
+          <Box sx={{ ...dim, mt: 2, mb: 2 }}>support@littleamerica.store</Box>
           <Box sx={{ fontSize: 14 }}>Соціальні мережі:</Box>
           <Box sx={{ ...dim, mt: 1 }}>@little_america_</Box>
           <Box sx={{ ...dim, mt: 1 }}>@makeup_queen_ua</Box>

@@ -6,6 +6,9 @@ import PackageIcon from "../common/PackageIcon";
 import { prepareImageUrl } from "../../api/constants";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { productApi } from "../../api/services";
 import { useCart } from "../../cart/CartContext";
 import type { OptimizedProductModel } from "../../api/types";
 
@@ -22,6 +25,9 @@ interface ProductCardProps {
 // Ported from lib/resources/widgets/product_item.dart
 export default function ProductCard({ product, width = 264, badgeText, priority = false }: ProductCardProps) {
   const cart = useCart();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [isAdding, setIsAdding] = useState(false);
   const [cartHover, setCartHover] = useState(false);
   const finalPrice = product.price - (product.price * product.discount) / 100;
   const outOfStock = !product.isInStore || product.price === 0;
@@ -32,8 +38,29 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
   // ProductDescription flow (with its quantity stepper) still handles
   // choosing a specific count; this is just the quick "grab one" path so
   // people don't have to open every product to buy it.
-  const handleAddToCart = () => {
-    if (outOfStock || inCart) return;
+  const handleAddToCart = async () => {
+    if (outOfStock || inCart || isAdding) return;
+    // The list payload doesn't include variants, so check the full product
+    // first: a product that needs a size/color/flavor pick can't be added
+    // blindly — send the customer to its page to choose one.
+    setIsAdding(true);
+    try {
+      const full = await queryClient.fetchQuery({
+        queryKey: ["product", product.id],
+        queryFn: () => productApi.getById(product.id),
+        staleTime: 5 * 60 * 1000,
+      });
+      if (full.smells && full.smells.length > 0) {
+        navigate(`${ROUTES.product}${product.id}`);
+        return;
+      }
+    } catch {
+      // Couldn't verify — safer to let them choose on the product page.
+      navigate(`${ROUTES.product}${product.id}`);
+      return;
+    } finally {
+      setIsAdding(false);
+    }
     cart.addItem({
       productId: product.id,
       productTitle: product.title,

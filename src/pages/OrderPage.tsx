@@ -69,6 +69,8 @@ export default function OrderPage() {
         orderDetails: cart.items.map((i) => ({
           product: i.productId,
           count: i.count,
+          smellId: i.smell?.id,
+          smellTitle: i.smell?.title,
           isPresent: false,
           // No real promo-code system is wired up (see OrderUserDataStep) —
           // always 0, not the product's own sale discount (already baked

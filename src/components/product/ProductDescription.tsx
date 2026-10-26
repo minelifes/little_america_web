@@ -7,6 +7,7 @@ import ToProductButton from "../common/ToProductButton";
 import PackageIcon from "../common/PackageIcon";
 import AlreadyInCart from "./AlreadyInCart";
 import ImageGallery from "./ImageGallery";
+import SmellSelector from "./SmellSelector";
 import { storageImageUrl } from "../../api/constants";
 import { colors } from "../../theme/theme";
 import { useCart } from "../../cart/CartContext";
@@ -21,11 +22,18 @@ export default function ProductDescription({ product }: { product: ProductModel 
 
   const finalPrice = product.price - (product.price * product.discount) / 100;
   const outOfStock = !product.isInStore || product.price === 0;
-  const inCart = cart.isInCart(product.id);
+  // Variant selection — defaults to the first one, like the Flutter
+  // SmellSelectorWidget does. Derived from the id so it stays valid if the
+  // component is reused for a different product.
+  const smells = product.smells ?? [];
+  const [selectedSmellId, setSelectedSmellId] = useState<number | null>(null);
+  const selectedSmell = smells.find((s) => s.id === selectedSmellId) ?? smells[0] ?? null;
+  const inCart = cart.isInCart(product.id, selectedSmell?.id ?? null);
 
   const handleAddToCart = () => {
     cart.addItem({
       productId: product.id,
+      smell: selectedSmell ? { id: selectedSmell.id, title: selectedSmell.title } : undefined,
       productTitle: product.title,
       productPrice: product.price,
       productImage: product.images[0] ? storageImageUrl(product.images[0].url) : "",
@@ -56,6 +64,13 @@ export default function ProductDescription({ product }: { product: ProductModel 
         <Box sx={{ mt: 4, fontSize: 16, fontWeight: 700 }}>Опис</Box>
         <GradientLine padding="8px 0 16px 0" />
         <Box sx={{ fontSize: 14, whiteSpace: "pre-line" }}>{product.content}</Box>
+
+        {smells.length > 0 && (
+          <Box sx={{ mt: 4 }}>
+            <Box sx={{ fontSize: 14, fontWeight: 700, textTransform: "uppercase", mb: 2 }}>Розмір/Колір/Смак...</Box>
+            <SmellSelector smells={smells} selected={selectedSmell} onSelect={(s) => setSelectedSmellId(s.id)} />
+          </Box>
+        )}
 
         {product.price > 0 && (
           <Box sx={{ mt: 4, display: "flex", alignItems: "baseline", gap: 2 }}>

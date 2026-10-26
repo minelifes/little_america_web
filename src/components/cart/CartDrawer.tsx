@@ -6,7 +6,7 @@ import CloseIcon from "../common/CloseIcon";
 import NumericStepper from "../common/NumericStepper";
 import NetworkImage from "../common/NetworkImage";
 import GradientLine from "../common/GradientLine";
-import { useCart } from "../../cart/CartContext";
+import { cartItemKey, useCart } from "../../cart/CartContext";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
 import { iconHoverSx } from "../../theme/interactions";
@@ -85,10 +85,10 @@ export default function CartDrawer() {
         ) : (
           cart.items.map((item) => (
             <CartLineItem
-              key={item.productId}
+              key={cartItemKey(item)}
               item={item}
-              onRemove={() => cart.removeItem(item.productId)}
-              onChangeCount={(count) => cart.changeCount(item.productId, count)}
+              onRemove={() => cart.removeItem(item)}
+              onChangeCount={(count) => cart.changeCount(item, count)}
             />
           ))
         )}
@@ -176,6 +176,11 @@ function CartLineItem({
             }}
           >
             {item.productTitle}
+            {item.smell && (
+              <Box component="span" sx={{ display: "block", fontSize: 12, fontWeight: 400, color: colors.additionalTextColor }}>
+                {item.smell.title}
+              </Box>
+            )}
           </Box>
           <Box
             component="button"
