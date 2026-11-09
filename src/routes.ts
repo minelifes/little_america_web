@@ -13,6 +13,8 @@ export const ROUTES = {
   products: "/products",
   aboutUs: "/aboutUs",
   contacts: "/contacts",
+  // NOT ported — landing page for the printed QR code (site / socials chooser).
+  qr: "/qr",
   order: "/order",
   // NOT ported from Dart — no account/settings or order-history page exists there.
   accountSettings: "/account/settings",
