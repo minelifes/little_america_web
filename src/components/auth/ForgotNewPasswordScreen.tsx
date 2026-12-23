@@ -5,11 +5,12 @@ import AuthSubmitButton from "./AuthSubmitButton";
 import AuthLoginOrRegisterLinks from "./AuthLoginOrRegisterLinks";
 import { useAuth } from "../../auth/AuthContext";
 import { authUserApi } from "../../api/services";
+import { apiErrorText } from "../../api/errors";
 import { isPasswordValid } from "../../auth/validation";
 
 // Step 3 of 3 — matches the reference screenshot. Only reachable after
 // ForgotCodeScreen sets a verified `hash` (see AuthContext.resetHash);
-// POSTs { hash, password } to /api/v2/client-auth/reset-password.
+// POSTs { hash, password } to /api/v3/client-auth/reset-password.
 export default function ForgotNewPasswordScreen() {
   const auth = useAuth();
   const [password, setPassword] = useState("");
@@ -27,9 +28,9 @@ export default function ForgotNewPasswordScreen() {
       await authUserApi.resetPassword({ hash: auth.resetHash, password });
       auth.setResetEmail("");
       auth.setResetHash("");
-      auth.goTo("loginPhone");
-    } catch {
-      setError("Не вдалося зберегти новий пароль. Спробуйте ще раз.");
+      auth.goTo("loginPhone", "Пароль змінено. Увійдіть з новим паролем.");
+    } catch (e) {
+      setError(apiErrorText(e, "Не вдалося зберегти новий пароль. Спробуйте ще раз."));
     } finally {
       setIsSubmitting(false);
     }

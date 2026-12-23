@@ -10,14 +10,14 @@ import CloseIcon from "../common/CloseIcon";
 import AuthLinkRow from "./AuthLinkRow";
 import { useAuth } from "../../auth/AuthContext";
 import { authUserApi } from "../../api/services";
-import { isPasswordValid } from "../../auth/validation";
+import { apiErrorText, errorStatus } from "../../api/errors";
 import { nameFromToken } from "../../auth/userDisplay";
 import { formatPhoneDisplay, parsePhoneDigits, toE164 } from "../../order/phone";
 import { colors } from "../../theme/theme";
 import { iconHoverSx } from "../../theme/interactions";
 import Typography from "@mui/material/Typography";
 
-type Step = "phone" | "password" | "setPassword" | "notFound";
+type Step = "phone" | "password" | "notFound";
 
 // Replaces PhoneLoginScreen's old first step (a lone phone field inside the
 // side drawer, which read oddly on its own — see AuthDrawer's doc comment).
@@ -26,7 +26,7 @@ type Step = "phone" | "password" | "setPassword" | "notFound";
 // site's own flat/rounded style rather than the screenshot's purple theme.
 //
 // One field (phone) drives everything: checkPhone resolves it into exactly
-// one of three states, and the button/fields morph in place rather than
+// one of two states, and the button/fields morph in place rather than
 // navigating to a new screen — password appears inline for a known number,
 // or the button itself turns into "Зареєструватися" for an unknown one.
 // Editing the phone again after a check always snaps back to the initial
@@ -47,26 +47,21 @@ export default function PhoneLoginDialog() {
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [agreedPrivacy, setAgreedPrivacy] = useState(true);
   const [agreedTerms, setAgreedTerms] = useState(true);
   const [captchaToken, setCaptchaToken] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const phoneValid = phone.length === 9;
   const agreed = agreedPrivacy && agreedTerms;
-  // Only meaningful on the "setPassword" step (a brand-new password, subject
-  // to the same 8-char minimum as register) — the "password" step's field
-  // is for an already-set password, so no length rule applies there.
-  const passwordTooShort = step === "setPassword" && password.length > 0 && !isPasswordValid(password);
 
   const handlePhoneChange = (value: string) => {
     setPhone(parsePhoneDigits(value));
     if (step !== "phone") {
       setStep("phone");
       setPassword("");
-      setConfirmPassword("");
       setError(null);
     }
   };
@@ -79,15 +74,9 @@ export default function PhoneLoginDialog() {
       // Sent with country code (see order/phone.ts's toE164 doc comment) —
       // `phone` itself stays the bare 9-digit form for local display/state.
       const status = await authUserApi.checkPhone({ phone: toE164(phone) });
-      if (!status.exists) {
-        setStep("notFound");
-      } else if (status.hasPassword) {
-        setStep("password");
-      } else {
-        setStep("setPassword");
-      }
-    } catch {
-      setError("Не вдалося перевірити номер. Спробуйте ще раз.");
+      setStep(status.exists && status.hasPassword ? "password" : "notFound");
+    } catch (e) {
+      setError(apiErrorText(e, "Не вдалося перевірити номер. Спробуйте ще раз."));
     } finally {
       setIsSubmitting(false);
     }
@@ -104,32 +93,24 @@ export default function PhoneLoginDialog() {
         captchaToken,
       });
       auth.onAuthSuccess(token, { name: nameFromToken(token), phone });
-    } catch {
-      setError("Невірний номер телефону або пароль.");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleSetPassword = async () => {
-    if (
-      !isPasswordValid(password) ||
-      confirmPassword !== password ||
-      !agreed ||
-      isSubmitting
-    )
-      return;
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      const token = await authUserApi.setPasswordByPhone({
-        phone: toE164(phone),
-        password,
-        captchaToken,
-      });
-      auth.onAuthSuccess(token, { name: nameFromToken(token), phone });
-    } catch {
-      setError("Не вдалося встановити пароль. Спробуйте ще раз.");
+    } catch (e) {
+      setCaptchaToken("");
+      setAttempt((n) => n + 1);
+      const status = errorStatus(e);
+      // The password is right, but the email was never confirmed. A reset by
+      // email confirms it as well.
+      if (status === 403) {
+        auth.goTo(
+          "forgotEmail",
+          "Вашу пошту ще не підтверджено. Введіть її, отримайте код і встановіть пароль — після цього ви зможете увійти.",
+        );
+        return;
+      }
+      setError(
+        status === 404
+          ? "Невірний номер телефону або пароль."
+          : apiErrorText(e, "Не вдалося увійти. Спробуйте ще раз."),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -143,25 +124,20 @@ export default function PhoneLoginDialog() {
   const handleSubmit = () => {
     if (step === "phone") return handleCheckPhone();
     if (step === "password") return handleLogin();
-    if (step === "setPassword") return handleSetPassword();
     return handleGoRegister();
   };
 
   const submitDisabled =
     !agreed ||
     (step === "phone" && !phoneValid) ||
-    (step === "password" && password.length === 0) ||
-    (step === "setPassword" &&
-      (!isPasswordValid(password) || confirmPassword !== password));
+    (step === "password" && password.length === 0);
 
   const submitText =
     step === "password"
       ? "УВІЙТИ"
-      : step === "setPassword"
-        ? "ЗБЕРЕГТИ ТА УВІЙТИ"
-        : step === "notFound"
-          ? "ЗАРЕЄСТРУВАТИСЯ"
-          : "ПРОДОВЖИТИ";
+      : step === "notFound"
+        ? "ЗАРЕЄСТРУВАТИСЯ"
+        : "ПРОДОВЖИТИ";
 
   return (
     <Dialog
@@ -227,6 +203,12 @@ export default function PhoneLoginDialog() {
           Введіть номер телефону, щоб увійти або зареєструватися
         </Box>
 
+        {auth.notice && (
+          <Box sx={{ fontSize: 13, textAlign: "center", lineHeight: 1.5, mb: 2 }} role="status">
+            {auth.notice}
+          </Box>
+        )}
+
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <FlatTextField
             placeholder="Номер мобільного"
@@ -240,8 +222,9 @@ export default function PhoneLoginDialog() {
 
           {step === "notFound" && (
             <Box sx={{ fontSize: 13, color: colors.additionalTextColor, lineHeight: 1.5 }}>
-              Клієнта з номером {formatPhoneDisplay(phone)} не знайдено.
-              Зареєструйтесь, щоб продовжити.
+              Акаунта з номером {formatPhoneDisplay(phone)} ще немає.
+              Зареєструйтесь, щоб продовжити. Якщо ви вже купували у нас,
+              вкажіть пошту, яку давали раніше.
             </Box>
           )}
 
@@ -271,38 +254,6 @@ export default function PhoneLoginDialog() {
                   Забули пароль?
                 </Box>
               </Box>
-            </>
-          )}
-
-          {step === "setPassword" && (
-            <>
-              <Box sx={{ fontSize: 13, color: colors.additionalTextColor, lineHeight: 1.5 }}>
-                Для номера {formatPhoneDisplay(phone)} ще не встановлено
-                пароль. Придумайте його, щоб увійти.
-              </Box>
-              <PasswordField
-                placeholder="Пароль"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoFocus
-              />
-              <Box
-                sx={{
-                  mt: -1,
-                  fontSize: 12,
-                  color: passwordTooShort ? "#e53935" : colors.additionalTextColor,
-                }}
-                role={passwordTooShort ? "alert" : undefined}
-              >
-                {passwordTooShort
-                  ? "Пароль занадто короткий — потрібно щонайменше 8 символів."
-                  : "Пароль має містити щонайменше 8 символів."}
-              </Box>
-              <PasswordField
-                placeholder="Повторіть пароль"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
             </>
           )}
 
@@ -339,6 +290,7 @@ export default function PhoneLoginDialog() {
           <TurnstileWidget
             onVerify={setCaptchaToken}
             onExpire={() => setCaptchaToken("")}
+            attempt={attempt}
           />
 
           <AuthSubmitButton

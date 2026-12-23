@@ -29,7 +29,6 @@ import type {
   ResetPasswordRequest,
   ResetPasswordResponse,
   SearchFilters,
-  SetPasswordByPhoneRequest,
   UpdateProfileRequest,
   UserProfile,
   UserTokenData,
@@ -249,7 +248,7 @@ export const walletApi = {
 
 // Account auth — client (storefront customer) endpoints, tenant-scoped on
 // the backend (see ClientAuthController.kt). Deliberately under
-// /api/v2/client-auth/**, NOT /api/v2/auth/** — the latter is the
+// /api/v3/client-auth/**, NOT /api/v2/auth/** — the latter is the
 // master-DB admin/worker login (used by e.g. the admin panel/POS app) and
 // customers were wrongly wired into it in an earlier pass; clients are a
 // completely separate identity that only ever exists inside one store's
@@ -262,7 +261,7 @@ export const walletApi = {
 export const authUserApi = {
   login: async (request: LoginRequest): Promise<UserTokenData> => {
     const { data } = await httpClient.post<UserTokenData>(
-      "/api/v2/client-auth/login",
+      "/api/v3/client-auth/login",
       request,
     );
     return data;
@@ -272,7 +271,7 @@ export const authUserApi = {
   // second "verify your email" step (see verifyRegistrationEmail below).
   register: async (request: RegisterRequest): Promise<RegisterResponse> => {
     const { data } = await httpClient.post<RegisterResponse>(
-      "/api/v2/client-auth/register",
+      "/api/v3/client-auth/register",
       request,
     );
     return data;
@@ -284,7 +283,7 @@ export const authUserApi = {
     request: RegisterVerifyRequest,
   ): Promise<UserTokenData> => {
     const { data } = await httpClient.post<UserTokenData>(
-      "/api/v2/client-auth/verify-registration-email",
+      "/api/v3/client-auth/verify-registration-email",
       request,
     );
     return data;
@@ -294,7 +293,7 @@ export const authUserApi = {
     request: ResendVerificationRequest,
   ): Promise<ResendVerificationResponse> => {
     const { data } = await httpClient.post<ResendVerificationResponse>(
-      "/api/v2/client-auth/resend-verification-email",
+      "/api/v3/client-auth/resend-verification-email",
       request,
     );
     return data;
@@ -304,7 +303,7 @@ export const authUserApi = {
     request: ForgotPasswordRequest,
   ): Promise<ForgotPasswordResponse> => {
     const { data } = await httpClient.post<ForgotPasswordResponse>(
-      "/api/v2/client-auth/forgot-password",
+      "/api/v3/client-auth/forgot-password",
       request,
     );
     return data;
@@ -314,7 +313,7 @@ export const authUserApi = {
     request: VerifyEmailCodeRequest,
   ): Promise<VerifyEmailCodeResponse> => {
     const { data } = await httpClient.post<VerifyEmailCodeResponse>(
-      "/api/v2/client-auth/verify-reset-code",
+      "/api/v3/client-auth/verify-reset-code",
       request,
     );
     return data;
@@ -324,20 +323,19 @@ export const authUserApi = {
     request: ResetPasswordRequest,
   ): Promise<ResetPasswordResponse> => {
     const { data } = await httpClient.post<ResetPasswordResponse>(
-      "/api/v2/client-auth/reset-password",
+      "/api/v3/client-auth/reset-password",
       request,
     );
     return data;
   },
 
   // Phone login — see PhoneLoginDialog. checkPhone tells the UI which form
-  // to render next; loginByPhone/setPasswordByPhone mirror login()/register()
-  // but keyed by phone instead of email (see api/types.ts doc comments).
+  // to render next; loginByPhone mirrors login() but is keyed by phone.
   checkPhone: async (
     request: CheckPhoneRequest,
   ): Promise<CheckPhoneResponse> => {
     const { data } = await httpClient.post<CheckPhoneResponse>(
-      "/api/v2/client-auth/check-phone",
+      "/api/v3/client-auth/check-phone",
       request,
     );
     return data;
@@ -347,17 +345,7 @@ export const authUserApi = {
     request: LoginByPhoneRequest,
   ): Promise<UserTokenData> => {
     const { data } = await httpClient.post<UserTokenData>(
-      "/api/v2/client-auth/login-by-phone",
-      request,
-    );
-    return data;
-  },
-
-  setPasswordByPhone: async (
-    request: SetPasswordByPhoneRequest,
-  ): Promise<UserTokenData> => {
-    const { data } = await httpClient.post<UserTokenData>(
-      "/api/v2/client-auth/set-password-by-phone",
+      "/api/v3/client-auth/login-by-phone",
       request,
     );
     return data;
@@ -371,14 +359,14 @@ export const authUserApi = {
   // AuthContext.userDisplay comments).
   me: async (): Promise<UserProfile> => {
     const { data } = await httpClient.get<UserProfile>(
-      "/api/v2/client-auth/me",
+      "/api/v3/client-auth/me",
     );
     return data;
   },
 
   updateMe: async (request: UpdateProfileRequest): Promise<UserProfile> => {
     const { data } = await httpClient.put<UserProfile>(
-      "/api/v2/client-auth/me",
+      "/api/v3/client-auth/me",
       request,
     );
     return data;
@@ -388,7 +376,7 @@ export const authUserApi = {
     request: ChangePasswordRequest,
   ): Promise<ChangePasswordResponse> => {
     const { data } = await httpClient.post<ChangePasswordResponse>(
-      "/api/v2/client-auth/change-password",
+      "/api/v3/client-auth/change-password",
       request,
     );
     return data;

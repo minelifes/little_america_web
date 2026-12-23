@@ -5,6 +5,7 @@ import AuthDrawerLayout from "./AuthDrawerLayout";
 import AuthSubmitButton from "./AuthSubmitButton";
 import { useAuth } from "../../auth/AuthContext";
 import { authUserApi } from "../../api/services";
+import { apiErrorText } from "../../api/errors";
 import { nameFromToken } from "../../auth/userDisplay";
 import { colors } from "../../theme/theme";
 
@@ -41,8 +42,8 @@ export default function RegisterVerifyScreen() {
         { name: nameFromToken(token), phone: auth.registerPhone || undefined },
         true,
       );
-    } catch {
-      setError("Невірний або застарілий код підтвердження.");
+    } catch (e) {
+      setError(apiErrorText(e, "Невірний або застарілий код підтвердження."));
     } finally {
       setIsSubmitting(false);
     }
@@ -56,8 +57,8 @@ export default function RegisterVerifyScreen() {
     try {
       await authUserApi.resendVerificationEmail({ email: auth.registerEmail });
       setResent(true);
-    } catch {
-      setError("Не вдалося надіслати код повторно.");
+    } catch (e) {
+      setError(apiErrorText(e, "Не вдалося надіслати код повторно."));
     } finally {
       setIsResending(false);
     }

@@ -8,13 +8,14 @@ import AuthLinkRow from "./AuthLinkRow";
 import TurnstileWidget from "./TurnstileWidget";
 import { useAuth } from "../../auth/AuthContext";
 import { authUserApi } from "../../api/services";
+import { apiErrorText } from "../../api/errors";
 import { isEmailValid, isPasswordValid } from "../../auth/validation";
 import { formatPhoneDisplay, parsePhoneDigits, toE164 } from "../../order/phone";
 import { colors } from "../../theme/theme";
 
 // NOT ported from Dart — no register screen/endpoint exists in the Flutter
 // source. Built from the reference screenshot; POSTs to
-// /api/v2/client-auth/register (tenant-scoped client registration — see
+// /api/v3/client-auth/register (tenant-scoped client registration — see
 // ClientAuthController.kt). All six fields below are required by the backend
 // (see api/types.ts RegisterRequest comment) — lastname/по-батькові/phone
 // were added alongside name/email/password since the backend rejects a
@@ -25,8 +26,8 @@ import { colors } from "../../theme/theme";
 // the backend, but purely as a one-time verification channel (there's no
 // SMS/OTP provider — see ClientAuthController's doc comments — so email is
 // the only way to prove this registration isn't a bot/spam submission).
-// It's never shown again anywhere after this (see AccountScreen/SettingsForm,
-// which display phone instead) — the caption under the field says as much.
+// It also receives the password reset code. AccountScreen/SettingsForm display
+// the phone instead.
 //
 // Registration is now a two-step flow: this screen only creates the
 // (unverified) account and triggers an emailed code, then hands off to
@@ -44,6 +45,7 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,8 +82,11 @@ export default function RegisterScreen() {
       auth.setRegisterEmail(result.email);
       auth.setRegisterPhone(phone);
       auth.goTo("registerVerify");
-    } catch {
-      setError("Не вдалося зареєструватися. Спробуйте ще раз.");
+    } catch (e) {
+      setCaptchaToken("");
+      setAttempt((n) => n + 1);
+      // Says what to do when the phone or the email already has a customer.
+      setError(apiErrorText(e, "Не вдалося зареєструватися. Спробуйте ще раз."));
     } finally {
       setIsSubmitting(false);
     }
@@ -137,8 +142,9 @@ export default function RegisterScreen() {
         onChange={(e) => setEmail(e.target.value)}
       />
       <Box sx={{ mt: -1, fontSize: 12, color: colors.additionalTextColor }}>
-        Використовується лише для підтвердження акаунту — вхід буде за номером
-        телефону.
+        Потрібна для підтвердження акаунту та відновлення пароля — вхід буде за
+        номером телефону. Якщо ви вже купували у нас, вкажіть пошту, яку давали
+        раніше.
       </Box>
       <PasswordField
         placeholder="Пароль"
@@ -165,6 +171,7 @@ export default function RegisterScreen() {
       <TurnstileWidget
         onVerify={setCaptchaToken}
         onExpire={() => setCaptchaToken("")}
+        attempt={attempt}
       />
     </AuthDrawerLayout>
   );

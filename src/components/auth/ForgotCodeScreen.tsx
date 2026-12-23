@@ -6,12 +6,13 @@ import AuthSubmitButton from "./AuthSubmitButton";
 import AuthLoginOrRegisterLinks from "./AuthLoginOrRegisterLinks";
 import { useAuth } from "../../auth/AuthContext";
 import { authUserApi } from "../../api/services";
+import { apiErrorText } from "../../api/errors";
 import { colors } from "../../theme/theme";
 
 // Step 2 of 3 — NOT in any reference screenshot. The user explicitly asked
 // for a code-verification step to be inserted here, between "enter email"
 // and "set new password" (which the screenshots show as adjacent), using
-// POST /api/v2/client-auth/verify-reset-code { email, code } -> { valid, hash }.
+// POST /api/v3/client-auth/verify-reset-code { email, code } -> { valid, hash }.
 // Designed fresh to match the surrounding screens' visual style.
 export default function ForgotCodeScreen() {
   const auth = useAuth();
@@ -35,8 +36,8 @@ export default function ForgotCodeScreen() {
       }
       auth.setResetHash(result.hash);
       auth.goTo("forgotNewPassword");
-    } catch {
-      setError("Не вдалося перевірити код. Спробуйте ще раз.");
+    } catch (e) {
+      setError(apiErrorText(e, "Не вдалося перевірити код. Спробуйте ще раз."));
     } finally {
       setIsSubmitting(false);
     }
@@ -50,8 +51,8 @@ export default function ForgotCodeScreen() {
     try {
       await authUserApi.forgotPassword({ email: auth.resetEmail });
       setResent(true);
-    } catch {
-      setError("Не вдалося надіслати код повторно.");
+    } catch (e) {
+      setError(apiErrorText(e, "Не вдалося надіслати код повторно."));
     } finally {
       setIsResending(false);
     }

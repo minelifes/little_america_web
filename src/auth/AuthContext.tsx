@@ -1,11 +1,14 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
-import { clearUserToken, hasValidUserToken, setUserToken } from "../api/auth";
+import { useQueryClient } from "@tanstack/react-query";
+import { httpClient } from "../api/client";
+import { SESSION_ENDED, clearUserToken, hasValidUserToken, setUserToken } from "../api/auth";
 import type { UserTokenData } from "../api/types";
 
 // NOT ported from Dart — no login/register/reset-password UI or bloc exists
@@ -38,7 +41,7 @@ interface UserDisplay {
   phone?: string;
 }
 
-const USER_DISPLAY_STORAGE_KEY = "AuthUserDisplay";
+const USER_DISPLAY_STORAGE_KEY = "v3.AuthUserDisplay";
 
 interface AuthContextValue {
   isLoggedIn: boolean;
@@ -49,9 +52,12 @@ interface AuthContextValue {
 
   isOpen: boolean;
   screen: AuthScreen;
-  open: (screen?: AuthScreen) => void;
+  open: (screen?: AuthScreen, notice?: string) => void;
   close: () => void;
-  goTo: (screen: AuthScreen) => void;
+  goTo: (screen: AuthScreen, notice?: string) => void;
+  /** Why the current screen was opened, for example "password changed, log
+   * in". Shown by loginPhone and forgotEmail, gone on the next screen. */
+  notice: string | null;
 
   /** Called by LoginScreen/RegisterScreen after a successful API call — replaces the cached bearer token with the one from the response and marks the session as logged in. `remember: false` (login screen's "Зберегти данні" unchecked) keeps the session in sessionStorage instead of localStorage. */
   onAuthSuccess: (
@@ -124,17 +130,31 @@ function detectPersistMode(): boolean {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queries = useQueryClient();
   const [isLoggedIn, setIsLoggedIn] = useState(hasValidUserToken);
   const [userDisplay, setUserDisplayState] = useState<UserDisplay | null>(
-    readUserDisplay,
+    () => hasValidUserToken() ? readUserDisplay() : null,
   );
   const [persistSession, setPersistSession] = useState(detectPersistMode);
   const [isOpen, setIsOpen] = useState(false);
   const [screen, setScreen] = useState<AuthScreen>("loginPhone");
+  const [notice, setNotice] = useState<string | null>(null);
   const [resetEmail, setResetEmail] = useState("");
   const [resetHash, setResetHash] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPhone, setRegisterPhone] = useState("");
+
+  useEffect(() => {
+    const ended = () => {
+      queries.removeQueries({ queryKey: ["account"] });
+      writeUserDisplay(null);
+      setUserDisplayState(null);
+      setIsLoggedIn(false);
+      setScreen("loginPhone");
+    };
+    window.addEventListener(SESSION_ENDED, ended);
+    return () => window.removeEventListener(SESSION_ENDED, ended);
+  }, [queries]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -142,13 +162,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userDisplay,
       isOpen,
       screen,
-      open: (initialScreen) => {
+      notice,
+      open: (initialScreen, nextNotice) => {
+        setNotice(nextNotice ?? null);
         setScreen(initialScreen ?? (isLoggedIn ? "account" : "loginPhone"));
         setIsOpen(true);
       },
       close: () => setIsOpen(false),
-      goTo: setScreen,
+      goTo: (nextScreen, nextNotice) => {
+        setNotice(nextNotice ?? null);
+        setScreen(nextScreen);
+      },
       onAuthSuccess: (token, user, remember = true) => {
+        queries.removeQueries({ queryKey: ["account"] });
         setUserToken(token, remember);
         writeUserDisplay(user, remember);
         setUserDisplayState(user);
@@ -158,7 +184,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsOpen(false);
       },
       logout: () => {
+        queries.removeQueries({ queryKey: ["account"] });
         clearUserToken();
+        void httpClient.post("/api/v3/session/logout", {}).catch(() => undefined);
         writeUserDisplay(null);
         setUserDisplayState(null);
         setIsLoggedIn(false);
@@ -183,10 +211,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRegisterPhone,
     }),
     [
+      queries,
       isLoggedIn,
       userDisplay,
       isOpen,
       screen,
+      notice,
       resetEmail,
       resetHash,
       registerEmail,

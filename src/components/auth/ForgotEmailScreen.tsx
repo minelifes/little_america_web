@@ -6,6 +6,7 @@ import AuthSubmitButton from "./AuthSubmitButton";
 import AuthLoginOrRegisterLinks from "./AuthLoginOrRegisterLinks";
 import { useAuth } from "../../auth/AuthContext";
 import { authUserApi } from "../../api/services";
+import { apiErrorText } from "../../api/errors";
 import { isEmailValid } from "../../auth/validation";
 import { colors } from "../../theme/theme";
 
@@ -28,9 +29,9 @@ export default function ForgotEmailScreen() {
       await authUserApi.forgotPassword({ email: email.trim() });
       auth.setResetEmail(email.trim());
       auth.goTo("forgotCode");
-    } catch {
+    } catch (e) {
       setError(
-        "Не вдалося надіслати лист. Перевірте пошту та спробуйте ще раз.",
+        apiErrorText(e, "Не вдалося надіслати лист. Перевірте пошту та спробуйте ще раз."),
       );
     } finally {
       setIsSubmitting(false);
@@ -62,8 +63,8 @@ export default function ForgotEmailScreen() {
           lineHeight: 1.5,
         }}
       >
-        Залишите вашу поштову адресу, вам прийде повідомлення, дотримуйтесь
-        подальших дій вказаних у ньому.
+        {auth.notice ??
+          "Введіть пошту вашого акаунту. Якщо вона зареєстрована, на неї прийде код. Якщо пошти в акаунті немає, попросіть продавця додати її."}
       </Box>
       <FlatTextField
         placeholder="Пошта"

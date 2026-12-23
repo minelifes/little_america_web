@@ -1,26 +1,22 @@
-import type { AxiosInstance } from "axios";
+import { isAxiosError, type AxiosInstance } from "axios";
 import type { TokenData, UserTokenData } from "./types";
 
-// Ported from lib/app/networking/services/http.dart (TokenInterceptor) +
-// lib/app/networking/services/auth_api.dart (AuthApi.websiteLogin) +
-// lib/app/networking/payload/requests/web_auth_request.dart
-//
-// The Flutter app exchanges a static, per-project client token for a
-// short-lived Bearer token via POST /api/v2/auth/website, caches it
-// (SharedPreferences + an in-memory SessionStorage singleton), and attaches
-// it to every request except calls under /auth itself (to avoid recursion
-// when fetching the token).
-//
-// NOTE: this PROJECT_TOKEN is a client-side "app secret" — it's already
-// shipped inside the compiled Flutter web bundle (anyone can extract it from
-// the JS/wasm output), so embedding it here doesn't expose anything that
-// wasn't already public. It authenticates the *app*, not a user.
 const PROJECT_ID = "little_america";
 const PROJECT_TOKEN = "FPe8PnefrjYRrJALe4sQyfSC5qwqvUM6AMzzBEmPGMwKjyuApwEazjyXfdwsqD5=";
 
 // Refetch slightly before actual expiry so an in-flight request never races
 // a token that expires mid-flight.
-const EXPIRY_BUFFER_MS = 2000;
+const EXPIRY_BUFFER_MS = 30_000;
+
+// v2 logins lack a signed tenant. Require a fresh login after the cutover.
+try {
+  for (const key of ["UserTokenData", "TokenData", "AuthUserDisplay"]) {
+    localStorage.removeItem(key);
+    sessionStorage.removeItem(key);
+  }
+} catch {
+  // Storage can be disabled. The new keys never read legacy credentials.
+}
 
 // A tiny in-memory + localStorage cache, factored out so the anonymous
 // "website" token and the logged-in user's token (see below) can each get
@@ -35,14 +31,13 @@ function createTokenStore<T extends { expire: number }>(storageKey: string) {
   let memory: T | null = null;
 
   const read = (): T | null => {
-    if (memory) return memory;
     try {
       const raw = localStorage.getItem(storageKey) ?? sessionStorage.getItem(storageKey);
       if (!raw) return null;
-      memory = JSON.parse(raw) as T;
+      if (!memory || JSON.stringify(memory) !== raw) memory = JSON.parse(raw) as T;
       return memory;
     } catch {
-      return null;
+      return memory;
     }
   };
 
@@ -78,20 +73,53 @@ function createTokenStore<T extends { expire: number }>(storageKey: string) {
   return { read, write, clear, isValid };
 }
 
-const websiteTokenStore = createTokenStore<TokenData>("TokenData");
+const websiteTokenStore = createTokenStore<TokenData>("v3.TokenData");
 
-// NEW — not from Dart (no user-login flow exists in the Flutter source at
-// all). Kept in a storage slot separate from the anonymous website token so
-// "is someone logged in" is unambiguous, and so a logged-out visitor keeps
-// working against the anonymous session exactly as before. See
-// getValidToken() below for how the two interact.
-const userTokenStore = createTokenStore<UserTokenData>("UserTokenData");
+const userKey = "v3.UserTokenData";
+const userTokenStore = createTokenStore<UserTokenData>(userKey);
+export const SESSION_ENDED = "littleamerica:session-ended";
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === userKey && event.newValue === null) {
+      window.dispatchEvent(new Event(SESSION_ENDED));
+    }
+  });
+}
+let renewing: Promise<string | null> | null = null;
+
+function endSession() {
+  userTokenStore.clear();
+  window.dispatchEvent(new Event(SESSION_ENDED));
+}
+
+function renew(client: AxiosInstance, current: UserTokenData): Promise<string | null> {
+  if (renewing) return renewing;
+  const run = async () => {
+    const latest = userTokenStore.read();
+    if (latest?.token !== current.token) return latest?.token ?? null;
+    let persist = false;
+    try { persist = localStorage.getItem(userKey) !== null; } catch { /* session only */ }
+    try {
+      const { data } = await client.post<UserTokenData>("/api/v3/session/refresh", {});
+      if (userTokenStore.read()?.token !== current.token) return null;
+      userTokenStore.write(data, persist);
+      return data.token;
+    } catch (error) {
+      if (!isAxiosError(error) || error.response?.status !== 401) throw error;
+      if (userTokenStore.read()?.token === current.token) endSession();
+      return null;
+    }
+  };
+  renewing = (navigator.locks ? navigator.locks.request(userKey, run) : run())
+    .finally(() => { renewing = null; });
+  return renewing;
+}
 
 let pendingFetch: Promise<TokenData | null> | null = null;
 
 async function requestNewWebsiteToken(client: AxiosInstance): Promise<TokenData | null> {
   try {
-    const { data } = await client.post<TokenData>("/api/v2/auth/website", {
+    const { data } = await client.post<TokenData>("/api/v3/auth/website", {
       project: PROJECT_ID,
       token: PROJECT_TOKEN,
     });
@@ -102,18 +130,17 @@ async function requestNewWebsiteToken(client: AxiosInstance): Promise<TokenData 
   }
 }
 
-/**
- * Returns a valid Bearer token, preferring a logged-in user's token over the
- * anonymous website token when both are present and valid. Fetches (and
- * caches) a fresh website token if neither is available — same as before
- * user auth existed. If a user's token has expired, this quietly falls back
- * to the anonymous website token rather than blocking requests (there's no
- * refresh-token endpoint to renew a user session, so an expired login just
- * degrades to logged-out access instead of breaking the app).
- */
 export async function getValidToken(client: AxiosInstance): Promise<string | null> {
   const cachedUser = userTokenStore.read();
-  if (userTokenStore.isValid(cachedUser)) return cachedUser.token;
+  if (cachedUser) {
+    if (cachedUser.expire > Date.now() + EXPIRY_BUFFER_MS) return cachedUser.token;
+    if ((cachedUser.refreshExpire ?? 0) > Date.now()) {
+      const fresh = await renew(client, cachedUser);
+      if (fresh) return fresh;
+    } else {
+      endSession();
+    }
+  }
 
   const cachedWebsite = websiteTokenStore.read();
   if (websiteTokenStore.isValid(cachedWebsite)) return cachedWebsite.token;
@@ -127,8 +154,26 @@ export async function getValidToken(client: AxiosInstance): Promise<string | nul
   return fresh?.token ?? null;
 }
 
-export function clearCachedToken() {
-  websiteTokenStore.clear();
+/**
+ * The server answered 401 to `rejected`: the password was changed elsewhere,
+ * the server keys were replaced, or the clock of this device is slow. Prepares
+ * the next token and says whether the request may be sent again.
+ *
+ * Only a read may continue as a guest. A write is never repeated under another
+ * identity than the one it was made with.
+ */
+export async function recoverFromRejectedToken(
+  client: AxiosInstance,
+  rejected: string,
+  isRead: boolean,
+): Promise<boolean> {
+  if (websiteTokenStore.read()?.token === rejected) {
+    websiteTokenStore.clear();
+    return true;
+  }
+  const user = userTokenStore.read();
+  if (user && (user.token !== rejected || (await renew(client, user)))) return true;
+  return isRead;
 }
 
 /** Stores the token returned by a successful login/register response, replacing whatever was previously used for API auth (anonymous or a prior session). `remember: false` keeps it session-only (see createTokenStore). */
@@ -141,7 +186,8 @@ export function clearUserToken() {
 }
 
 export function hasValidUserToken(): boolean {
-  return userTokenStore.isValid(userTokenStore.read());
+  const user = userTokenStore.read();
+  return !!user && Math.max(user.expire, user.refreshExpire ?? 0) > Date.now();
 }
 
 export const AUTH_HEADERS_PROJECT_ID = PROJECT_ID;

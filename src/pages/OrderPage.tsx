@@ -17,6 +17,7 @@ import OrderSummary from "../components/order/OrderSummary";
 import OrderConfirmation from "../components/order/OrderConfirmation";
 import { useCart } from "../cart/CartContext";
 import { orderApi } from "../api/services";
+import { apiErrorText } from "../api/errors";
 import { estimateDeliveryFee } from "../order/deliveryFee";
 import { DELIVERY_METHODS, UKR_POST_ID } from "../order/deliveryMethods";
 import { toE164 } from "../order/phone";
@@ -117,8 +118,8 @@ export default function OrderPage() {
       setConfirmationImages(cart.items.map((i) => i.productImage));
       cart.clear();
       setOrderNumber(String(number));
-    } catch {
-      setSubmitError("Не вдалося оформити замовлення. Спробуйте ще раз.");
+    } catch (e) {
+      setSubmitError(apiErrorText(e, "Не вдалося оформити замовлення. Спробуйте ще раз."));
     } finally {
       setIsSubmitting(false);
     }

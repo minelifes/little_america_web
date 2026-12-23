@@ -241,6 +241,7 @@ export interface OrderRequest {
 // shape) — confirmed against the real backend to also include name/lastname.
 
 export interface UserTokenData {
+  refreshExpire?: number;
   token: string;
   /** Epoch milliseconds. */
   expire: number;
@@ -328,12 +329,10 @@ export interface ResetPasswordResponse {
   message: string;
 }
 
-// Phone login — a separate path from the email login above, for accounts
-// staff created via the admin app's order-editor phone-connect field (see
-// backend ClientPhoneCheckField), which start out with no password set.
-// Deliberately no OTP/SMS step (explicit product decision — see
-// ClientAuthController.setPasswordByPhone's doc comment on the backend):
-// checkPhone tells the UI which of the two forms below to show.
+// Phone login — a separate path from the email login above. A phone number
+// alone never opens an account: a card that staff created without a password
+// is reported as absent, and its owner registers with the email on that card
+// (the code goes there). Without an email, a seller adds one first.
 export interface CheckPhoneRequest {
   phone: string;
 }
@@ -344,14 +343,6 @@ export interface CheckPhoneResponse {
 }
 
 export interface LoginByPhoneRequest {
-  phone: string;
-  password: string;
-  captchaToken?: string;
-}
-
-// Only succeeds once, for an account that has never had a password (see
-// backend doc comment) — not a general "reset password by phone".
-export interface SetPasswordByPhoneRequest {
   phone: string;
   password: string;
   captchaToken?: string;

@@ -11,6 +11,7 @@ import {
   useProfile,
   useUpdateProfile,
 } from "../../api/hooks";
+import { apiErrorText } from "../../api/errors";
 import { colors } from "../../theme/theme";
 
 type Mode = "view" | "edit";
@@ -20,9 +21,9 @@ const FIELD_PENCIL = (
 );
 
 // NOT ported from Dart — profile-edit form matching the reference
-// screenshots. Name/phone are now real (GET/PUT /api/v2/client-auth/me via
+// screenshots. Name/phone are now real (GET/PUT /api/v3/client-auth/me via
 // useProfile/useUpdateProfile) and password changes are real too (POST
-// /api/v2/client-auth/change-password via useChangePassword) — see api/hooks.ts.
+// /api/v3/client-auth/change-password via useChangePassword) — see api/hooks.ts.
 // Email is intentionally NOT shown here at all — it's only ever collected at
 // registration to deliver the one-time verification code (see
 // RegisterScreen's doc comment); phone is the account's real, displayed
@@ -80,8 +81,8 @@ export default function SettingsForm() {
         phone: phone.trim() || undefined,
       });
       setMode("view");
-    } catch {
-      setSaveError("Не вдалося зберегти зміни. Спробуйте ще раз.");
+    } catch (e) {
+      setSaveError(apiErrorText(e, "Не вдалося зберегти зміни. Спробуйте ще раз."));
     }
   };
 
@@ -100,17 +101,21 @@ export default function SettingsForm() {
       newPassword !== confirmPassword
     ) {
       setPasswordError(
-        "Перевірте пароль — новий пароль має бути 6+ символів і збігатись у обох полях.",
+        "Перевірте пароль — новий пароль має бути 8+ символів і збігатись у обох полях.",
       );
       return;
     }
     setPasswordError(null);
     try {
       await changePassword.mutateAsync({ oldPassword, newPassword });
-      cancelPasswordChange();
-    } catch {
-      setPasswordError("Старий пароль введено невірно.");
+    } catch (e) {
+      setPasswordError(apiErrorText(e, "Не вдалося змінити пароль. Спробуйте ще раз."));
+      return;
     }
+    // The server ends every session of the account when its password changes,
+    // this one included.
+    auth.logout();
+    auth.open("loginPhone", "Пароль змінено. Увійдіть з новим паролем.");
   };
 
   const disabled = mode === "view";

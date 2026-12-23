@@ -43,9 +43,11 @@ function loadTurnstileScript(): Promise<void> {
 interface TurnstileWidgetProps {
   onVerify: (token: string) => void;
   onExpire?: () => void;
+  /** Change it after a failed submit: Cloudflare accepts each token only once, so the next try needs a new one. */
+  attempt?: number;
 }
 
-export default function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetProps) {
+export default function TurnstileWidget({ onVerify, onExpire, attempt = 0 }: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
 
@@ -73,6 +75,10 @@ export default function TurnstileWidget({ onVerify, onExpire }: TurnstileWidgetP
     // if the parent's handler identity changes between renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (attempt > 0 && widgetIdRef.current) window.turnstile?.reset(widgetIdRef.current);
+  }, [attempt]);
 
   if (!TURNSTILE_SITE_KEY || TURNSTILE_SITE_KEY.startsWith("PLACEHOLDER")) return null;
 
