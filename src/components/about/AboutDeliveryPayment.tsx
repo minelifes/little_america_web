@@ -37,7 +37,7 @@ export default function AboutDeliveryPayment() {
 
       <Box sx={{ fontSize: 24, fontWeight: 700, mt: 4 }}>ОПЛАТА</Box>
       <Box sx={{ mt: 5, display: "flex", flexWrap: "wrap", gap: 4 }}>
-        <Block icon={icon1Dark} title="НА КАРТУ" text="Оплата на карту ФОП Монобанк" />
+        <Block icon={icon1Dark} title="ОНЛАЙН" text="Онлайн-оплата карткою, Google Pay або Apple Pay" />
         <Block
           icon={icon2Light}
           title="ПІСЛЯПЛАТА"
