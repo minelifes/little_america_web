@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import type { OrderDetail } from "../api/types";
+import { discountText } from "../coupons/coupon";
 import { formatUkrainianDateTime } from "./date";
 import { PT_MONO_BASE64 } from "./ptMonoFontBase64";
 import { useBonuses } from "../api/constants";
@@ -115,6 +116,14 @@ function drawReceipt(doc: jsPDF, order: OrderDetail): number {
   }
 
   hr();
+  if (order.coupon) {
+    row("Купон", order.coupon.code);
+    row(
+      order.coupon.discountType === "PERCENT" ? `Знижка ${discountText(order.coupon)}` : "Знижка",
+      `-${order.coupon.discount.toFixed(2)} UAH`,
+    );
+    y += 1;
+  }
   row("Сума", `${order.sum.toFixed(2)} UAH`, "bold", 9);
 
   // Payment breakdown — mirrors the thermal receipt's card/cash rows
@@ -139,9 +148,6 @@ function drawReceipt(doc: jsPDF, order: OrderDetail): number {
     row("Сертифікат", `${payment.certificateSum.toFixed(2)} UAH`);
   }
 
-  if (order.isOnline && order.deliveryFee > 0) {
-    row("Доставка", `${order.deliveryFee.toFixed(2)} UAH`);
-  }
   if (useBonuses && order.bonusesEarned > 0) {
     row("Нараховані бали", `+${order.bonusesEarned} Б`);
   }

@@ -15,15 +15,17 @@ import OrderDeliveryStep, {
 import type { DeliveryData } from "../components/order/OrderDeliveryStep";
 import OrderSummary from "../components/order/OrderSummary";
 import OrderConfirmation from "../components/order/OrderConfirmation";
+import { useAuth } from "../auth/AuthContext";
 import { useCart } from "../cart/CartContext";
 import { orderApi } from "../api/services";
 import { apiErrorText } from "../api/errors";
 import { estimateDeliveryFee } from "../order/deliveryFee";
-import { DELIVERY_METHODS, UKR_POST_ID } from "../order/deliveryMethods";
+import { CASH_ON_DELIVERY_NOTE, DELIVERY_METHODS, isCashOnDelivery, paymentFor, UKR_POST_ID } from "../order/deliveryMethods";
 import { toE164 } from "../order/phone";
 import { ROUTES } from "../routes";
 import { scrollToTop } from "../utils/scroll";
-import type { OrderRequest } from "../api/types";
+import { couponDiscount, couponFits } from "../coupons/coupon";
+import type { Coupon, OrderRequest } from "../api/types";
 
 const STEPS = ["КОШИК", "ОФОРМЛЕННЯ ДАННИХ", "ДОСТАВКА ТА ОПЛАТА"];
 
@@ -31,21 +33,33 @@ const STEPS = ["КОШИК", "ОФОРМЛЕННЯ ДАННИХ", "ДОСТАВ�
 // wizard (OrderUserData / OrderAddress) and its exact validation, plus a
 // step 0 ("КОШИК") that doesn't exist in the Dart source at all (Flutter
 // only has the CartDrawer, whose checkout button navigates straight here —
-// see CartStep.tsx for why this step was added fresh). "Спосіб оплати" on
-// step 2 and the invented delivery fee are also new — see
-// OrderDeliveryStep.tsx / order/deliveryFee.ts for why.
+// see CartStep.tsx for why this step was added fresh). The
+// invented delivery fee on step 2 is also new — see order/deliveryFee.ts.
 export default function OrderPage() {
   const cart = useCart();
+  const { isLoggedIn } = useAuth();
   const [step, setStep] = useState(0);
   const [personal, setPersonal] = useState<PersonalData>(emptyPersonalData);
   const [delivery, setDelivery] = useState<DeliveryData>(emptyDeliveryData);
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [payOrderId, setPayOrderId] = useState<string | null>(null);
   const [confirmationImages, setConfirmationImages] = useState<string[]>([]);
+  const [note, setNote] = useState<string>();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const subtotal = cart.items.reduce((sum, i) => sum + i.sum, 0);
+  // The cart can be changed after the coupon was applied, and only a
+  // registered client can use one.
+  const activeCoupon = coupon && isLoggedIn && couponFits(coupon, subtotal) ? coupon : null;
   const deliveryFee = estimateDeliveryFee(delivery.methodId);
+  const payment = paymentFor(delivery.methodId, delivery.paymentMethod);
+  const cashOnDelivery = isCashOnDelivery(delivery.methodId, payment);
+
+  if (payOrderId) {
+    return <Navigate to={`${ROUTES.orderPayment}${payOrderId}`} replace state={{ payNow: true }} />;
+  }
 
   // Ported from OrderPage.initState()'s empty-cart guard — but only before
   // an order has actually been placed, since createOrder() clears the cart
@@ -73,7 +87,7 @@ export default function OrderPage() {
           smellId: i.smell?.id,
           smellTitle: i.smell?.title,
           isPresent: false,
-          // No real promo-code system is wired up (see OrderUserDataStep) —
+          // The coupon is for the whole order (`couponCode` below), so this is
           // always 0, not the product's own sale discount (already baked
           // into `sum`/the item's displayed price).
           promoDiscount: 0,
@@ -112,12 +126,21 @@ export default function OrderPage() {
         globalDiscount: 0,
         deliveryMethod: method,
         desires: "",
-        sum: subtotal,
+        couponCode: activeCoupon?.code,
+        paymentMethod: payment,
+        contactRequested: delivery.contactRequested,
+        sum: subtotal - (activeCoupon ? couponDiscount(activeCoupon, subtotal) : 0),
       };
-      const number = await orderApi.save(request);
+      const saved = await orderApi.save(request);
       setConfirmationImages(cart.items.map((i) => i.productImage));
+      if (cashOnDelivery) {
+        setNote(CASH_ON_DELIVERY_NOTE);
+      } else if (delivery.contactRequested) {
+        setNote("Ми зв’яжемося з вами, щоб відповісти на ваші питання.");
+      }
       cart.clear();
-      setOrderNumber(String(number));
+      if (payment === "ONLINE" && saved.id) setPayOrderId(saved.id);
+      setOrderNumber(String(saved.number));
     } catch (e) {
       setSubmitError(apiErrorText(e, "Не вдалося оформити замовлення. Спробуйте ще раз."));
     } finally {
@@ -135,6 +158,7 @@ export default function OrderPage() {
           <OrderConfirmation
             orderNumber={orderNumber}
             decorativeImages={confirmationImages}
+            note={note}
           />
         ) : (
           <Box sx={{ px: { xs: 2, md: 4 }, maxWidth: 1200, mx: "auto" }}>
@@ -188,6 +212,9 @@ export default function OrderPage() {
                     <OrderUserDataStep
                       value={personal}
                       onChange={setPersonal}
+                      subtotal={subtotal}
+                      coupon={activeCoupon}
+                      onCouponChange={setCoupon}
                       onNext={() => goToStep(2)}
                     />
                   )}
@@ -212,7 +239,9 @@ export default function OrderPage() {
                   <OrderSummary
                     items={cart.items}
                     subtotal={subtotal}
+                    coupon={activeCoupon}
                     deliveryFee={step === 2 ? deliveryFee : 0}
+                    paidOnline={step === 2 && payment === "ONLINE"}
                   />
                 </Box>
               </Box>

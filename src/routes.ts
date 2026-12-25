@@ -16,6 +16,8 @@ export const ROUTES = {
   // NOT ported — landing page for the printed QR code (site / socials chooser).
   qr: "/qr",
   order: "/order",
+  // The bank returns the customer here, so the server builds this address too.
+  orderPayment: "/order/payment/",
   // NOT ported from Dart — no account/settings or order-history page exists there.
   accountSettings: "/account/settings",
   accountOrders: "/account/orders",
@@ -24,6 +26,7 @@ export const ROUTES = {
   // (see OrdersPage vs PurchasesPage), sharing the same detail route/page
   // as "Замовлення" above (order detail doesn't care about origin).
   accountPurchases: "/account/purchases",
+  accountCoupons: "/account/coupons",
   accountBonuses: "/account/bonuses",
   accountBonusDetail: "/account/bonuses/",
 } as const;

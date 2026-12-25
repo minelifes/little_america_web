@@ -8,15 +8,23 @@ import CheckIcon from "@mui/icons-material/Check";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import type { SelectChangeEvent } from "@mui/material/Select";
 import FlatTextField from "../common/FlatTextField";
+import PaymentOption, { CardIcon, CashIcon, ParcelBadge, PaymentLogos } from "./PaymentOption";
 import RequiredFieldsNote from "./RequiredFieldsNote";
 import ToProductButton from "../common/ToProductButton";
 import { useCitySearch, useWarehouses } from "../../api/hooks";
-import { DELIVERY_METHODS, NOVA_POST_ID, SELF_PICKUP_ID, UKR_POST_ID } from "../../order/deliveryMethods";
+import {
+  CASH_ON_DELIVERY_NOTE,
+  canPayOnReceipt,
+  DELIVERY_METHODS,
+  isCashOnDelivery,
+  NOVA_POST_ID,
+  paymentFor,
+  SELF_PICKUP_ID,
+  UKR_POST_ID,
+} from "../../order/deliveryMethods";
 import { estimateDeliveryFee } from "../../order/deliveryFee";
 import { colors } from "../../theme/theme";
-import type { NPCityInfo, NPWarehouse } from "../../api/types";
-
-export type PaymentMethod = "cod" | "card";
+import type { NPCityInfo, NPWarehouse, PaymentMethod } from "../../api/types";
 
 export interface DeliveryData {
   methodId: number | null;
@@ -26,10 +34,9 @@ export interface DeliveryData {
   ukrpostArea: string;
   ukrpostDistrict: string;
   ukrpostCity: string;
-  // NOT ported from Dart — no payment-method field exists in ClientModel/
-  // OrderModel at all (grepped the whole source, confirmed). This is
-  // local-only UI state and is NOT sent with the order request.
   paymentMethod: PaymentMethod;
+  /** The client has questions, whatever the payment is. */
+  contactRequested: boolean;
 }
 
 export const emptyDeliveryData: DeliveryData = {
@@ -40,7 +47,8 @@ export const emptyDeliveryData: DeliveryData = {
   ukrpostArea: "",
   ukrpostDistrict: "",
   ukrpostCity: "",
-  paymentMethod: "cod",
+  paymentMethod: "ONLINE",
+  contactRequested: false,
 };
 
 // Ported from OrderAddress.isAllDataPassed() in order_address.dart.
@@ -69,9 +77,11 @@ interface OrderDeliveryStepProps {
 export default function OrderDeliveryStep({ value, onChange, onBack, onSubmit, isSubmitting }: OrderDeliveryStepProps) {
   const set = (patch: Partial<DeliveryData>) => onChange({ ...value, ...patch });
   const valid = isDeliveryDataValid(value);
+  const payment = paymentFor(value.methodId, value.paymentMethod);
 
   const handleMethodChange = (e: SelectChangeEvent<string>) => {
-    set({ ...emptyDeliveryData, methodId: Number(e.target.value), paymentMethod: value.paymentMethod });
+    const { paymentMethod, contactRequested } = value;
+    set({ ...emptyDeliveryData, methodId: Number(e.target.value), paymentMethod, contactRequested });
   };
 
   return (
@@ -152,17 +162,41 @@ export default function OrderDeliveryStep({ value, onChange, onBack, onSubmit, i
         </Box>
       )}
 
-      <Box sx={{ mt: 5, fontSize: 15, fontWeight: 700 }}>Спосіб оплати</Box>
-      <Box sx={{ mt: 2, display: "flex", flexDirection: "column", gap: "10px" }}>
+      {/* Names and rows follow the brandbook of the bank: a shop with one acquirer names the way to pay, not the bank.
+          https://monobank.ua/knowledge-base/acquiring/online/brandbook */}
+      <Box id="payment-title" sx={{ mt: 5, fontSize: 15, fontWeight: 700 }}>
+        Спосіб оплати
+      </Box>
+      <Box role="radiogroup" aria-labelledby="payment-title" sx={{ mt: 2, maxWidth: 780, display: "grid", gap: "12px" }}>
         <PaymentOption
-          label="При отриманні"
-          checked={value.paymentMethod === "cod"}
-          onClick={() => set({ paymentMethod: "cod" })}
+          title="Онлайн-оплата карткою, Google Pay або Apple Pay"
+          subtitle="Безпечна оплата на сайті"
+          note={canPayOnReceipt(value.methodId) ? undefined : "Укрпоштою відправляємо лише з повною передоплатою."}
+          icon={<CardIcon />}
+          trailing={<PaymentLogos />}
+          checked={payment === "ONLINE"}
+          onClick={() => set({ paymentMethod: "ONLINE" })}
         />
-        <PaymentOption
-          label="Онлайн картою"
-          checked={value.paymentMethod === "card"}
-          onClick={() => set({ paymentMethod: "card" })}
+        {canPayOnReceipt(value.methodId) && (
+          <PaymentOption
+            title="При отриманні"
+            subtitle={`Оплата готівкою або карткою у ${value.methodId === SELF_PICKUP_ID ? "магазині" : "відділенні"}`}
+            note={isCashOnDelivery(value.methodId, payment) ? CASH_ON_DELIVERY_NOTE : undefined}
+            icon={<CashIcon />}
+            trailing={<ParcelBadge />}
+            compact
+            checked={payment === "ON_RECEIPT"}
+            onClick={() => set({ paymentMethod: "ON_RECEIPT" })}
+          />
+        )}
+      </Box>
+
+      <Box sx={{ mt: 5, fontSize: 15, fontWeight: 700 }}>Маєте питання?</Box>
+      <Box sx={{ mt: 2 }}>
+        <CheckOption
+          label="Зв’яжіться зі мною, маю додаткові питання (необов’язково)"
+          checked={value.contactRequested}
+          onClick={() => set({ contactRequested: !value.contactRequested })}
         />
       </Box>
 
@@ -190,17 +224,28 @@ export default function OrderDeliveryStep({ value, onChange, onBack, onSubmit, i
         {isSubmitting ? (
           <CircularProgress size={28} sx={{ color: colors.mainTextColor }} />
         ) : (
-          <ToProductButton text="ОФОРМИТИ ЗАМОВЛЕННЯ" width={260} onClick={onSubmit} disabled={!valid} />
+          <ToProductButton text={payment === "ONLINE" ? "ПЕРЕЙТИ ДО ОПЛАТИ" : "ОФОРМИТИ ЗАМОВЛЕННЯ"} width={260} onClick={onSubmit} disabled={!valid} />
         )}
       </Box>
     </Box>
   );
 }
 
-function PaymentOption({ label, checked, onClick }: { label: string; checked: boolean; onClick: () => void }) {
+function CheckOption({
+  label,
+  checked,
+  onClick,
+}: {
+  label: string;
+  checked: boolean;
+  onClick: () => void;
+}) {
   return (
     <Box
       component="button"
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
       onClick={onClick}
       sx={{
         display: "flex",
@@ -212,6 +257,7 @@ function PaymentOption({ label, checked, onClick }: { label: string; checked: bo
         p: 0,
         fontFamily: "inherit",
         width: "fit-content",
+        textAlign: "left",
       }}
     >
       <Box

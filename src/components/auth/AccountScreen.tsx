@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import AuthDrawerHeader from "./AuthDrawerHeader";
@@ -239,6 +240,14 @@ export default function AccountScreen() {
             onClick={() => {
               auth.close();
               navigate(ROUTES.accountPurchases);
+            }}
+          />
+          <AccountMenuRow
+            icon={<ConfirmationNumberOutlinedIcon sx={{ fontSize: 22 }} />}
+            label="Мої купони"
+            onClick={() => {
+              auth.close();
+              navigate(ROUTES.accountCoupons);
             }}
           />
           {useBonuses && (

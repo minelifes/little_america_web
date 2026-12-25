@@ -6,8 +6,14 @@ import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import NetworkImage from "../common/NetworkImage";
+import ToProductButton from "../common/ToProductButton";
+import PaymentStateBadge from "../order/PaymentStateBadge";
+import { canPay } from "../../order/payment";
+import { PICKUP_ADDRESS } from "../../order/deliveryMethods";
+import { ROUTES } from "../../routes";
 import { storageImageUrl, useBonuses } from "../../api/constants";
 import { colors } from "../../theme/theme";
+import { discountText } from "../../coupons/coupon";
 import { formatUkrainianDateTime } from "../../utils/date";
 import type { OrderDetail } from "../../api/types";
 
@@ -29,6 +35,7 @@ interface ReceiptViewProps {
 // ЧЕК" is a visual stub — no receipt-generation endpoint exists.
 export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
   const [isBuildingPdf, setIsBuildingPdf] = useState(false);
+  const address = order.delivery.isPickup ? PICKUP_ADDRESS : order.delivery.address;
 
   const handleDownloadReceipt = async () => {
     if (isBuildingPdf) return;
@@ -111,6 +118,17 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
             </Box>
             {metaExtra.content}
           </Box>
+          {order.onlinePayment && (
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+              <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
+                Оплата:
+              </Box>
+              <PaymentStateBadge state={order.onlinePayment} />
+            </Box>
+          )}
+          {order.id && canPay(order.onlinePayment) && (
+            <ToProductButton text="СПЛАТИТИ ОНЛАЙН" to={`${ROUTES.orderPayment}${order.id}`} width="100%" height={44} />
+          )}
         </Box>
 
         <Box sx={{ flex: "1 1 300px" }}>
@@ -118,18 +136,20 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
               the address/TTN rows that don't apply and just show who bought
               it. See OrderDetail.isOnline. */}
           <Box sx={{ fontSize: 13, color: colors.additionalTextColor, mb: "10px" }}>
-            {order.isOnline ? "Данні доставки:" : "Клієнт:"}
+            {order.isOnline ? "Дані доставки:" : "Клієнт:"}
           </Box>
           <Box sx={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             <DeliveryRow icon={<PhoneOutlinedIcon sx={{ fontSize: 18 }} />} text={order.delivery.phone} />
             <DeliveryRow icon={<PersonOutlineIcon sx={{ fontSize: 18 }} />} text={order.delivery.fullName} />
             {order.isOnline && (
               <>
-                <DeliveryRow icon={<PlaceOutlinedIcon sx={{ fontSize: 18 }} />} text={order.delivery.address} />
-                <DeliveryRow
-                  icon={<DescriptionOutlinedIcon sx={{ fontSize: 18 }} />}
-                  text={`Номер декларації: ${order.delivery.declarationNumber}`}
-                />
+                {address && <DeliveryRow icon={<PlaceOutlinedIcon sx={{ fontSize: 18 }} />} text={address} />}
+                {order.delivery.declarationNumber && (
+                  <DeliveryRow
+                    icon={<DescriptionOutlinedIcon sx={{ fontSize: 18 }} />}
+                    text={`Номер декларації: ${order.delivery.declarationNumber}`}
+                  />
+                )}
               </>
             )}
           </Box>
@@ -147,24 +167,24 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
             </Box>
           </Box>
         )}
-        {order.isOnline && (
-          <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-            <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
-              Доставка:
-            </Box>
-            <Box component="span" sx={{ fontSize: 13 }}>
-              {order.deliveryFee.toFixed(2)} UAH
-            </Box>
-          </Box>
-        )}
-        <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", mb: order.coupon ? 1 : 2 }}>
           <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
             Сума замовлення:
           </Box>
           <Box component="span" sx={{ fontSize: 13 }}>
-            {order.sum.toFixed(2)} UAH
+            {(order.sum + (order.coupon?.discount ?? 0)).toFixed(2)} UAH
           </Box>
         </Box>
+        {order.coupon && (
+          <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mb: 2 }}>
+            <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
+              Купон {order.coupon.code} ({discountText(order.coupon)}):
+            </Box>
+            <Box component="span" sx={{ fontSize: 13, color: RECEIPT_ACCENT_PINK, whiteSpace: "nowrap" }}>
+              −{order.coupon.discount.toFixed(2)} UAH
+            </Box>
+          </Box>
+        )}
         <Box sx={{ height: 1, backgroundColor: "rgba(0,0,0,0.08)", mb: 2 }} />
         <Box sx={{ display: "flex", justifyContent: "space-between" }}>
           <Box component="span" sx={{ fontSize: 14, fontWeight: 700 }}>

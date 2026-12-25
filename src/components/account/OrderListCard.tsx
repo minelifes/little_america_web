@@ -2,6 +2,9 @@ import Box from "@mui/material/Box";
 import { useNavigate } from "react-router-dom";
 import NetworkImage from "../common/NetworkImage";
 import OrderStatusBadge from "./OrderStatusBadge";
+import PaymentStateBadge from "../order/PaymentStateBadge";
+import ToProductButton from "../common/ToProductButton";
+import { canPay } from "../../order/payment";
 import { storageImageUrl } from "../../api/constants";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
@@ -44,6 +47,17 @@ export default function OrderListCard({ order }: { order: OrderSummary }) {
           </Box>
           <OrderStatusBadge status={order.status} />
         </Box>
+        {order.onlinePayment && (
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
+            <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
+              Оплата:
+            </Box>
+            <PaymentStateBadge state={order.onlinePayment} />
+          </Box>
+        )}
+        {order.id && canPay(order.onlinePayment) && (
+          <ToProductButton text="СПЛАТИТИ ОНЛАЙН" to={`${ROUTES.orderPayment}${order.id}`} width="100%" height={44} />
+        )}
 
         <Box
           component="button"

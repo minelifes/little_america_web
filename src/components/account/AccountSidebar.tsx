@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import ArrowIcon from "../common/ArrowIcon";
 import { useAuth } from "../../auth/AuthContext";
@@ -11,7 +12,7 @@ import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
 import { useBonuses } from "../../api/constants";
 
-export type AccountSection = "settings" | "orders" | "purchases" | "bonuses";
+export type AccountSection = "settings" | "orders" | "purchases" | "coupons" | "bonuses";
 
 // Matches the error-red used elsewhere in this app (e.g. SettingsForm's
 // save-error text) — no dedicated error/danger color exists in theme.ts yet.
@@ -47,6 +48,12 @@ export default function AccountSidebar({ active }: AccountSidebarProps) {
           label="Мої покупки"
           isActive={active === "purchases"}
           onClick={active === "purchases" ? undefined : () => navigate(ROUTES.accountPurchases)}
+        />
+        <SidebarRow
+          icon={<ConfirmationNumberOutlinedIcon sx={{ fontSize: 20 }} />}
+          label="Мої купони"
+          isActive={active === "coupons"}
+          onClick={active === "coupons" ? undefined : () => navigate(ROUTES.accountCoupons)}
         />
         {useBonuses && (
           <SidebarRow

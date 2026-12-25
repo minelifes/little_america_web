@@ -223,10 +223,35 @@ export interface OrderRequest {
   orderDetails: OrderDetailModel[];
   client: ClientModel;
   globalDiscount: number;
-  promocodeId?: number;
+  promocodeId?: string;
+  /** The server counts its discount itself. */
+  couponCode?: string;
   deliveryMethod: DeliveryMethod;
   desires: string;
   sum: number;
+  paymentMethod: PaymentMethod;
+  /** Shown to the staff next to the order, does not change its status. */
+  contactRequested: boolean;
+}
+
+export type PaymentMethod = "ONLINE" | "ON_RECEIPT";
+
+/** `id` opens the payment of the order, so it is a secret of its customer. */
+export interface SavedOrder {
+  id?: string;
+  number: number;
+}
+
+export type OnlinePaymentState = "UNPAID" | "PROCESSING" | "FAILED" | "PAID" | "REFUNDED" | "CANCELLED";
+
+export interface OnlinePayment {
+  orderId: string;
+  orderNumber: number;
+  state: OnlinePaymentState;
+  sum: number;
+  /** The bank's page, only in the answer to `paymentApi.pay`. */
+  pageUrl?: string;
+  failureReason?: string;
 }
 
 // ---- Account auth (login/register/reset-password) ----
@@ -399,6 +424,9 @@ export interface OrderSummary {
   items: OrderLineItem[];
   sum: number;
   status: OrderStatus;
+  id?: string;
+  /** Absent when the order is paid on receipt. */
+  onlinePayment?: OnlinePaymentState;
 }
 
 export interface OrderDelivery {
@@ -406,6 +434,8 @@ export interface OrderDelivery {
   fullName: string;
   address: string;
   declarationNumber: string;
+  /** Taken in the store, then the address is empty. */
+  isPickup?: boolean;
 }
 
 /** Payment breakdown for the downloadable PDF receipt (see receiptPdf.ts,
@@ -428,11 +458,33 @@ export interface OrderPayment {
   certificateSum: number | null;
 }
 
+export interface CouponDiscount {
+  discountType: "PERCENT" | "AMOUNT";
+  discountValue: number;
+}
+
+export interface Coupon extends CouponDiscount {
+  id: number;
+  code: string;
+  description: string;
+  image: "GIFT" | "HEARTS" | "BALLOONS" | "BAG" | "STARS";
+  /** Picture uploaded by the store, shown instead of `image`. */
+  imageUrl?: string;
+  /** Can be used any number of times, not once. */
+  reusable?: boolean;
+  /** ISO-8601 instants. */
+  expiresAt: string;
+  usedAt?: string;
+}
+
+export interface MyCoupons {
+  available: Coupon[];
+  used: Coupon[];
+}
+
 export interface OrderDetail extends OrderSummary {
   /** ISO-8601 instant — format with formatUkrainianDateTime() from utils/date. */
   createdAt: string;
-  /** Always 0 for now — OrderEntity has no persisted delivery-fee column on the backend yet. */
-  deliveryFee: number;
   bonusesEarned: number;
   delivery: OrderDelivery;
   /** true = placed through this storefront's checkout ("Замовлення"), false
@@ -441,6 +493,8 @@ export interface OrderDetail extends OrderSummary {
    * delivery/TTN UI that doesn't apply to an in-store sale. */
   isOnline: boolean;
   payment: OrderPayment;
+  /** `discount` is what it took off this order, in UAH. */
+  coupon?: CouponDiscount & { code: string; discount: number };
 }
 
 export interface PagedOrders {

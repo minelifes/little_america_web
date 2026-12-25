@@ -7,16 +7,20 @@ import type {
   ChangePasswordResponse,
   CheckPhoneRequest,
   CheckPhoneResponse,
+  Coupon,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
   LoginByPhoneRequest,
   LoginRequest,
+  MyCoupons,
   NewsModel,
   NPCityInfo,
   NPWarehouse,
   OptimizedProductModel,
   OrderDetail,
+  OnlinePayment,
   OrderRequest,
+  SavedOrder,
   PagedOrders,
   PaginatedResponse,
   ProductModel,
@@ -186,14 +190,10 @@ export const npApi = {
 
 // Ported from lib/app/networking/services/order_api.dart.
 export const orderApi = {
-  // POST /api/v2/order/web/save — only `data.number` is read from the
-  // response in the Dart source; everything else in the response is ignored.
-  save: async (order: OrderRequest): Promise<number> => {
-    const { data } = await httpClient.post<{ number: number }>(
-      "/api/v2/order/web/save",
-      order,
-    );
-    return data.number;
+  // POST /api/v2/order/web/save answers with the whole order.
+  save: async (order: OrderRequest): Promise<SavedOrder> => {
+    const { data } = await httpClient.post<SavedOrder>("/api/v2/order/web/save", order);
+    return { id: data.id, number: data.number };
   },
 
   // NOT ported — My Orders list/detail. Confirmed real endpoints added to
@@ -379,6 +379,40 @@ export const authUserApi = {
       "/api/v3/client-auth/change-password",
       request,
     );
+    return data;
+  },
+};
+
+export const couponApi = {
+  getMine: async (): Promise<MyCoupons> => {
+    const { data } = await httpClient.get<MyCoupons>("/api/v2/coupons/mine");
+    return data;
+  },
+
+  /** Fails with 404 for an unknown code and with the reason for one that can't be used. */
+  check: async (code: string): Promise<Coupon> => {
+    const { data } = await httpClient.post<Coupon>("/api/v2/coupons/check", { code });
+    return data;
+  },
+};
+
+// Only our server talks to the bank. The browser gets the address of its page.
+export const paymentApi = {
+  /** Asking twice is safe: the server gives the same invoice while it can be paid. */
+  pay: async (orderId: string): Promise<OnlinePayment> => {
+    const { data } = await httpClient.post<OnlinePayment>(
+      `/api/v2/payments/order/${encodeURIComponent(orderId)}`,
+      undefined,
+      // The server may ask the bank several times.
+      { params: { from: "web" }, timeout: 45_000 },
+    );
+    return data;
+  },
+
+  get: async (orderId: string): Promise<OnlinePayment> => {
+    const { data } = await httpClient.get<OnlinePayment>(`/api/v2/payments/order/${encodeURIComponent(orderId)}`, {
+      timeout: 20_000,
+    });
     return data;
   },
 };

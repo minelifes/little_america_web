@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { authUserApi, brandApi, categoryApi, newsApi, npApi, orderApi, productApi, walletApi } from "./services";
+import { authUserApi, brandApi, categoryApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, walletApi } from "./services";
 import { hasValidUserToken } from "./auth";
+import { errorStatus } from "./errors";
+import { nextCheck } from "../order/payment";
 import { useBonuses } from "./constants";
 import type { ChangePasswordRequest, SearchFilters, UpdateProfileRequest } from "./types";
 
@@ -171,6 +173,27 @@ export const useOrderDetail = (number: string | undefined) =>
     queryKey: ["account", "order", number],
     queryFn: () => orderApi.getWebDetail(number!),
     enabled: hasValidUserToken() && !!number,
+  });
+
+/** Open to guests too: whoever has the id of the order may see its payment. */
+export const useOnlinePayment = (orderId: string) =>
+  useQuery({
+    queryKey: ["payment", orderId],
+    queryFn: () => paymentApi.get(orderId),
+    enabled: !!orderId,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    retry: (count, error) => count < 2 && (errorStatus(error) ?? 500) >= 500,
+    refetchInterval: ({ state }) =>
+      state.data ? nextCheck(state.data.state, state.dataUpdateCount + state.errorUpdateCount) : false,
+  });
+
+export const useMyCoupons = () =>
+  useQuery({
+    queryKey: ["account", "coupons"],
+    queryFn: couponApi.getMine,
+    enabled: hasValidUserToken(),
   });
 
 export const useBonusBalance = () =>

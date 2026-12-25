@@ -8,10 +8,12 @@ interface OrderConfirmationProps {
   orderNumber: string;
   /** Product image URLs from the just-cleared cart, shown blurred/decorative in the background. */
   decorativeImages?: string[];
+  /** What the client should expect from us next. */
+  note?: string;
 }
 
 // Ported from lib/resources/pages/order_page/widgets/succes_create_order.dart.
-export default function OrderConfirmation({ orderNumber, decorativeImages = [] }: OrderConfirmationProps) {
+export default function OrderConfirmation({ orderNumber, decorativeImages = [], note }: OrderConfirmationProps) {
   const navigate = useNavigate();
 
   return (
@@ -55,6 +57,11 @@ export default function OrderConfirmation({ orderNumber, decorativeImages = [] }
           Дякуємо, що обираєте нас. Ваше замовлення успішно оформлене. Деталі замовлення дивіться по посиланню на
           вашій пошті.
         </Box>
+        {note && (
+          <Box sx={{ mt: 2, fontSize: 14, fontWeight: 700, lineHeight: 1.6, maxWidth: 480, mx: "auto" }}>
+            {note}
+          </Box>
+        )}
 
         <Box sx={{ mt: 8 }}>
           <Box
