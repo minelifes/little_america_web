@@ -464,15 +464,15 @@ export interface OrderDelivery {
   isPickup?: boolean;
 }
 
-/** Payment breakdown for the downloadable PDF receipt (see receiptPdf.ts,
- * which mirrors the admin app's thermal-printer receipt's card/cash rows).
+/** Payment breakdown of an order, also in its PDF receipt (see receiptPdf.ts).
  * `type` / cash* / card* fields come from the order's bill — null `type`
  * means there's no bill at all (e.g. a certificate covered the full sum).
  * `certificateSum` is independent of `type`: a certificate can cover part
  * of an order with the remainder paid by card/cash, so both can be
  * non-null at once. */
 export interface OrderPayment {
-  type: "cash" | "card" | null;
+  /** "cash_card" is one sale paid partly in cash and partly by card. */
+  type: "cash" | "card" | "cash_card" | null;
   cashInput: number | null;
   cashOutput: number | null;
   cardSum: number | null;
@@ -521,6 +521,25 @@ export interface OrderDetail extends OrderSummary {
   payment: OrderPayment;
   /** `discount` is what it took off this order, in UAH. */
   coupon?: CouponDiscount & { code: string; discount: number };
+}
+
+/** GET /api/v2/order/web/{number}/receipt: everything the store prints on the
+ * paper receipt, see receiptPdf.ts. The server leaves out what is null. */
+export interface Receipt {
+  number: string;
+  /** The name of the store, a line each. */
+  shop: string[];
+  taxNumber?: string;
+  seller?: string;
+  /** `sum` is of the whole line. */
+  lines: { title: string; count: number; sum: number; uktzed?: string }[];
+  coupon?: CouponDiscount & { code: string; discount: number };
+  sum: number;
+  payment: Partial<OrderPayment>;
+  /** Already as it is printed. */
+  createdAt?: string;
+  /** Absent when it is not a fiscal receipt. `checkUrl` is the text of the QR code. */
+  fiscal?: { cashRegister: string; number: string; checkUrl: string };
 }
 
 export interface PagedOrders {

@@ -1,191 +1,232 @@
 import { jsPDF } from "jspdf";
-import type { OrderDetail } from "../api/types";
-import { discountText } from "../coupons/coupon";
-import { formatUkrainianDateTime } from "./date";
+import qrcode from "qrcode-generator";
+import type { Receipt } from "../api/types";
 import { PT_MONO_BASE64 } from "./ptMonoFontBase64";
-import { useBonuses } from "../api/constants";
 
-// NOT ported from Dart — client-side PDF receipt for the storefront's
-// account pages ("ЗАВАНТАЖИТИ ЧЕК" button, see ReceiptView.tsx). Deliberately
-// mirrors the LAYOUT of the in-store thermal receipt printed by the admin
-// app's ReceiptCheckBuilder (smartseller/lib/helpers/esc_pos/receipt_check_builder.dart)
-// via CheckPrinterHelper.instance.createAndPrintReceipt: same 57mm paper
-// width, same "Чек №/Назва-К-сть-Ціна table/Сума/footer" structure, and a
-// fixed-width "Courier"-style font to match a real thermal printout — this
-// runs entirely in the browser from the customer-facing order-detail API
-// response, which has no access to PRRO fiscal fields (fiscal number, RRN,
-// terminal id, cash register QR) or payment-method breakdown, only what
-// CustomerOrderDetailDto exposes.
+// The paper receipt, line by line the same as ReceiptCheckBuilder in the admin
+// app prints it (smartseller/lib/helpers/esc_pos/receipt_check_builder.dart):
+// 58 mm paper with 32 characters in a line. The client app has the same layout
+// in receipt_layout.dart, change all three together.
+//
+// Differs from the paper only where the printer spoils it: the printer cuts what
+// doesn't fit its column, here it is whole.
 
-const PAGE_WIDTH_MM = 57;
-const MARGIN_MM = 3;
-const CONTENT_WIDTH_MM = PAGE_WIDTH_MM - MARGIN_MM * 2;
+// Everything is in dots of the store's printer, 8 dots are 1 mm.
+const DOT = 1 / 8;
+const PAPER = 464;
+const WIDTH = 384;
+const MARGIN = (PAPER - WIDTH) / 2;
+const CHAR = 12;
+const LINE = 30;
+const QR_MODULE = 6;
+// The printer's library counts with a line of 372 dots in 12 columns.
+const STEP = 372 / 32;
+const at = (column: number) => (column === 0 ? 0 : (372 * column) / 12 - 1);
 
 const FONT_NAME = "PTMono";
 
-function registerReceiptFont(doc: jsPDF) {
+interface Style {
+  bold?: boolean;
+  underline?: boolean;
+  charWidth?: number;
+}
+
+interface ReceiptText extends Style {
+  text: string;
+  x: number;
+  y: number;
+}
+
+/** The admin app prints "200.0" and "199.75". */
+export function money(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return Number.isInteger(rounded) ? `${rounded}.0` : String(rounded);
+}
+
+/** Splits a title the way the admin app does. Words longer than the column,
+ * which the printer cuts, go on in the next line. */
+export function wrapTitle(text: string, size = 20): string[] {
+  if (text.length < size) return [text];
+  const lines: string[] = [];
+  for (const part of text.split(" ")) {
+    let word = part.trim();
+    if (lines.length > 0 && lines[lines.length - 1].length + word.length <= size) {
+      lines[lines.length - 1] += ` ${word}`;
+      continue;
+    }
+    while (word.length > size) {
+      lines.push(word.slice(0, size));
+      word = word.slice(size);
+    }
+    lines.push(word);
+  }
+  return lines;
+}
+
+const split = (text: string, size: number): string[] =>
+  text.match(new RegExp(`.{1,${size}}`, "gsu")) ?? [""];
+
+function makeQr(text: string) {
+  // The same level as on the paper.
+  const qr = qrcode(0, "H");
+  qr.addData(text);
+  qr.make();
+  return qr;
+}
+
+/** Where every text of the receipt is, and how long the paper is. */
+export function layOutReceipt(receipt: Receipt) {
+  const texts: ReceiptText[] = [];
+  let y = 20;
+
+  const add = (text: string, x: number, style: Style = {}) =>
+    texts.push({ text, x: MARGIN + Math.max(0, x), y, ...style });
+  const skip = (lines = 1) => {
+    y += LINE * lines;
+  };
+  const right = (text: string, column: number, columns: number, style?: Style) =>
+    add(text, at(column + columns) - 5 - text.length * STEP, style);
+  const left = (text: string) => {
+    for (const part of split(text, 32)) {
+      add(part, 0);
+      skip();
+    }
+  };
+  const center = (text: string, style: Style = {}, lineHeight = LINE) => {
+    const charWidth = style.charWidth ?? CHAR;
+    for (const part of split(text, Math.floor(WIDTH / charWidth))) {
+      texts.push({ text: part, x: (PAPER - part.length * charWidth) / 2, y, ...style });
+      y += lineHeight;
+    }
+  };
+  const row = (label: string, value: string, bold = false) => {
+    add(label, 0, { bold });
+    if (label.length + value.length > 30) skip();
+    for (const part of split(value, 31)) {
+      right(part, 0, 12, { bold });
+      skip();
+    }
+  };
+  const rule = () => left("-".repeat(32));
+
+  for (const name of receipt.shop) center(name, { bold: true, charWidth: 18 }, 38);
+  if (receipt.taxNumber) {
+    center(`ІПН: ${receipt.taxNumber}`);
+    center(`ФОП ${receipt.seller ?? ""}`);
+  }
+  center(`Чек №${receipt.number}`, { bold: true });
+  skip();
+  add("Назва", at(0), { underline: true });
+  right("К-сть", 7, 2, { underline: true });
+  right("Ціна", 9, 3, { underline: true });
+  skip(2);
+
+  for (const item of receipt.lines) {
+    const [first, ...rest] = wrapTitle(item.title);
+    const count = String(item.count);
+    add(first, at(0));
+    add(count, (at(8) + at(9) - 5) / 2 - (count.length * STEP) / 2);
+    right(money(item.sum), 9, 3);
+    skip();
+    rest.forEach(left);
+    if (item.uktzed) left(`УКТЗЕД: ${item.uktzed}`);
+    skip();
+  }
+
+  rule();
+  const { coupon, payment, fiscal } = receipt;
+  if (coupon) {
+    left(`Купон ${coupon.code}`);
+    if (coupon.discountType === "PERCENT") {
+      row(`Знижка ${coupon.discountValue}%`, `-${coupon.discount.toFixed(2)} грн`);
+    } else {
+      row("Знижка", `-${coupon.discountValue} грн`);
+    }
+  }
+  row("Сума", money(receipt.sum));
+  // "cash_card" has both. What paid nothing isn't mentioned, a certificate can cover everything.
+  if ((payment.type === "cash" || payment.type === "cash_card") && payment.cashInput) {
+    row("Готівка", money(payment.cashInput));
+    row("Решта", money(payment.cashOutput ?? 0));
+  }
+  const cardSum = payment.cardSum ?? receipt.sum;
+  if ((payment.type === "card" || payment.type === "cash_card") && cardSum > 0) {
+    row("Карта", money(cardSum), true);
+    row("ЕПЗ", payment.cardNumber ?? "", true);
+    row("Термінал", payment.terminalId ?? "", true);
+    row("Код авторизації", payment.authCode ?? "", true);
+    row("RRN", payment.rrn ?? "", true);
+    row("Номер чеку", payment.billNumber ?? "", true);
+  }
+  if (payment.certificateSum) row("Сертифікат", money(payment.certificateSum));
+  rule();
+  skip();
+
+  if (receipt.createdAt) center(receipt.createdAt);
+  left("Інстаграм: @little_america_");
+  left("Інстаграм: @makeup_queen_ua");
+  left("Сайт: littleamerica.store");
+  left("Адреса: Б. Хмельницького 40а");
+  let qr: { text: string; top: number } | null = null;
+  if (fiscal) {
+    skip();
+    qr = { text: fiscal.checkUrl, top: y };
+    y += makeQr(fiscal.checkUrl).getModuleCount() * QR_MODULE;
+    skip();
+    center("Фіскальний чек");
+    row("ФН ПРРО", fiscal.cashRegister);
+    row("ФН", fiscal.number);
+    row("Статус роботи", "Онлайн");
+  } else {
+    center("Не є фіскальним чеком");
+  }
+  skip();
+  return { texts, qr, height: y };
+}
+
+/** One page, as long as the paper receipt. Ready for `.save(filename)`. */
+export function buildReceiptPdf(receipt: Receipt): jsPDF {
+  const { texts, qr, height } = layOutReceipt(receipt);
+  const size: [number, number] = [PAPER * DOT, height * DOT];
+  const doc = new jsPDF({ unit: "mm", format: size, orientation: size[0] > size[1] ? "landscape" : "portrait" });
   doc.addFileToVFS("PTMono-Regular.ttf", PT_MONO_BASE64);
   doc.addFont("PTMono-Regular.ttf", FONT_NAME, "normal");
-}
+  doc.setFont(FONT_NAME, "normal");
+  doc.setDrawColor(0, 0, 0);
+  doc.setFillColor(0, 0, 0);
+  // PT Mono has no bold, so bold text also gets an outline.
+  doc.setLineWidth(0.8 * DOT);
 
-/** Draws the full receipt starting at y = MARGIN_MM and returns the final y
- * position reached — used both to measure the exact page height needed
- * (dry run on an oversized page) and, a second time, to draw onto the
- * correctly-sized real page. Purely a function of `order`, so both passes
- * produce identical layouts. */
-function drawReceipt(doc: jsPDF, order: OrderDetail): number {
-  const centerX = PAGE_WIDTH_MM / 2;
-  let y = MARGIN_MM + 2;
+  for (const { text, x, y, bold, underline, charWidth = CHAR } of texts) {
+    // A character of PT Mono is 0.6 of its size wide.
+    const fontSize = charWidth / 0.6;
+    doc.setFontSize((fontSize * DOT * 72) / 25.4);
+    doc.text(text, x * DOT, (y + fontSize * 0.885) * DOT, {
+      renderingMode: bold ? "fillThenStroke" : "fill",
+    });
+    if (underline) doc.rect(x * DOT, (y + 25) * DOT, text.length * charWidth * DOT, DOT, "F");
+  }
 
-  // PT Mono only ships a Regular cut (no bold) — "bold" here fakes a
-  // heavier weight by filling the glyph and then stroking its outline, so
-  // headers/totals still read as emphasized without a second font weight.
-  const setFont = (weight: "normal" | "bold", size: number) => {
-    doc.setFont(FONT_NAME, "normal");
-    doc.setFontSize(size);
-    if (weight === "bold") {
-      doc.setLineWidth(Math.max(0.12, size * 0.018));
-      doc.setDrawColor(0, 0, 0);
-    }
-  };
-
-  const textOpts = (weight: "normal" | "bold", align: "left" | "center" | "right") =>
-    weight === "bold" ? { align, renderingMode: "fillThenStroke" as const } : { align };
-
-  const centerText = (text: string, weight: "normal" | "bold", size: number, gapAfter = 4) => {
-    setFont(weight, size);
-    const lines = doc.splitTextToSize(text, CONTENT_WIDTH_MM);
-    for (const line of lines) {
-      doc.text(line, centerX, y, textOpts(weight, "center"));
-      y += size * 0.42;
-    }
-    y += gapAfter;
-  };
-
-  const hr = (gapBefore = 1, gapAfter = 3.5) => {
-    y += gapBefore;
-    doc.setLineWidth(0.15);
-    doc.line(MARGIN_MM, y, PAGE_WIDTH_MM - MARGIN_MM, y);
-    y += gapAfter;
-  };
-
-  const row = (left: string, right: string, weight: "normal" | "bold" = "normal", size = 8) => {
-    setFont(weight, size);
-    doc.text(left, MARGIN_MM, y, textOpts(weight, "left"));
-    doc.text(right, PAGE_WIDTH_MM - MARGIN_MM, y, textOpts(weight, "right"));
-    y += size * 0.45;
-  };
-
-  // --- Header ---
-  centerText("LITTLE AMERICA", "bold", 11, 2);
-  centerText("ІПН: 3637510801", "normal", 6.5, 0.5);
-  centerText("ФОП: Серватович В.О.", "normal", 6.5, 3);
-  centerText(`Чек №${order.number}`, "bold", 9, 3);
-
-  // --- Item table header ---
-  setFont("bold", 7);
-  doc.text("Назва", MARGIN_MM, y, textOpts("bold", "left"));
-  doc.text("К-сть", centerX + 4, y, textOpts("bold", "center"));
-  doc.text("Ціна", PAGE_WIDTH_MM - MARGIN_MM, y, textOpts("bold", "right"));
-  y += 1.2;
-  doc.setLineWidth(0.1);
-  doc.line(MARGIN_MM, y, PAGE_WIDTH_MM - MARGIN_MM, y);
-  y += 3;
-
-  // --- Items ---
-  for (const item of order.items) {
-    setFont("normal", 8);
-    const nameLines = doc.splitTextToSize(item.title, CONTENT_WIDTH_MM * 0.55);
-    doc.text(nameLines[0], MARGIN_MM, y);
-    doc.text(String(item.count), centerX + 4, y, { align: "center" });
-    doc.text((item.price * item.count).toFixed(2), PAGE_WIDTH_MM - MARGIN_MM, y, { align: "right" });
-    y += 3.4;
-    for (let i = 1; i < nameLines.length; i++) {
-      doc.text(nameLines[i], MARGIN_MM, y);
-      y += 3.4;
-    }
-    if (item.variant) {
-      setFont("normal", 6.5);
-      const variantLines = doc.splitTextToSize(item.variant, CONTENT_WIDTH_MM);
-      for (const line of variantLines) {
-        doc.text(line, MARGIN_MM, y);
-        y += 2.8;
+  if (qr) {
+    const code = makeQr(qr.text);
+    const count = code.getModuleCount();
+    const start = (PAPER - count * QR_MODULE) / 2;
+    for (let line = 0; line < count; line++) {
+      for (let column = 0; column < count; column++) {
+        if (!code.isDark(line, column)) continue;
+        // Neighbours as one bar, or thin white lines show between them.
+        let end = column + 1;
+        while (end < count && code.isDark(line, end)) end++;
+        doc.rect(
+          (start + column * QR_MODULE) * DOT,
+          (qr.top + line * QR_MODULE) * DOT,
+          (end - column) * QR_MODULE * DOT,
+          QR_MODULE * DOT,
+          "F",
+        );
+        column = end;
       }
     }
-    y += 1.5;
   }
-
-  hr();
-  if (order.coupon) {
-    row("Купон", order.coupon.code);
-    row(
-      order.coupon.discountType === "PERCENT" ? `Знижка ${discountText(order.coupon)}` : "Знижка",
-      `-${order.coupon.discount.toFixed(2)} UAH`,
-    );
-    y += 1;
-  }
-  row("Сума", `${order.sum.toFixed(2)} UAH`, "bold", 9);
-
-  // Payment breakdown — mirrors the thermal receipt's card/cash rows
-  // (ReceiptCheckBuilder). Card and certificate can appear together (a
-  // certificate covering part of the sum, the rest paid by card/cash), so
-  // these are independent checks, not a switch on `payment.type`.
-  const { payment } = order;
-  if (payment.type === "card") {
-    row("Карта", `${(payment.cardSum ?? 0).toFixed(2)} UAH`, "bold");
-    row("ЕПЗ", payment.cardNumber ?? "", "bold");
-    row("Термінал", payment.terminalId ?? "", "bold");
-    row("Код авторизації", payment.authCode ?? "", "bold");
-    row("RRN", payment.rrn ?? "", "bold");
-    row("Номер чеку", payment.billNumber ?? "", "bold");
-  } else if (payment.type === "cash") {
-    row("Готівка", `${(payment.cashInput ?? 0).toFixed(2)} UAH`);
-    if (payment.cashOutput != null) {
-      row("Решта", `${payment.cashOutput.toFixed(2)} UAH`);
-    }
-  }
-  if (payment.certificateSum != null && payment.certificateSum > 0) {
-    row("Сертифікат", `${payment.certificateSum.toFixed(2)} UAH`);
-  }
-
-  if (useBonuses && order.bonusesEarned > 0) {
-    row("Нараховані бали", `+${order.bonusesEarned} Б`);
-  }
-  hr();
-
-  // --- Footer ---
-  centerText(formatUkrainianDateTime(order.createdAt), "normal", 7, 3);
-
-  setFont("normal", 7);
-  const footerLines = [
-    "Інстаграм: @little_america_",
-    "Інстаграм: @makeup_queen_ua",
-    "Сайт: littleamerica.store",
-    "Адреса: вул. Богдана Хмельницького 40а/1",
-  ];
-  for (const line of footerLines) {
-    const wrapped = doc.splitTextToSize(line, CONTENT_WIDTH_MM);
-    for (const w of wrapped) {
-      doc.text(w, MARGIN_MM, y);
-      y += 3;
-    }
-  }
-
-  return y;
-}
-
-/** Builds the receipt PDF for `order` and returns it as a jsPDF instance
- * ready for `.save(filename)` — two-pass: first drawn on an oversized page
- * just to measure the content height, then redrawn on a page trimmed to
- * that exact height so the PDF isn't mostly blank space, matching a real
- * thermal receipt's look (fixed 57mm width, only as tall as it needs to be). */
-export function buildReceiptPdf(order: OrderDetail): jsPDF {
-  const measureDoc = new jsPDF({ unit: "mm", format: [PAGE_WIDTH_MM, 1000] });
-  registerReceiptFont(measureDoc);
-  const measuredHeight = drawReceipt(measureDoc, order) + MARGIN_MM;
-
-  const doc = new jsPDF({ unit: "mm", format: [PAGE_WIDTH_MM, measuredHeight] });
-  registerReceiptFont(doc);
-  drawReceipt(doc, order);
   return doc;
 }

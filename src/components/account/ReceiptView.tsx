@@ -12,6 +12,7 @@ import { canPay } from "../../order/payment";
 import { PICKUP_ADDRESS } from "../../order/deliveryMethods";
 import { ROUTES } from "../../routes";
 import { storageImageUrl, useBonuses } from "../../api/constants";
+import { orderApi } from "../../api/services";
 import { colors } from "../../theme/theme";
 import { discountText } from "../../coupons/coupon";
 import { formatUkrainianDateTime } from "../../utils/date";
@@ -32,14 +33,16 @@ interface ReceiptViewProps {
 // receipt) and BonusDetailPage ("Бонуси" › receipt), since a bonus
 // transaction is just a view onto the same order data via a different entry
 // point (see account/mockBonuses.ts). NOT ported from Dart. "ЗАВАНТАЖИТИ
-// ЧЕК" is a visual stub — no receipt-generation endpoint exists.
+// ЧЕК" makes a PDF the same as the paper receipt, see utils/receiptPdf.ts.
 export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
   const [isBuildingPdf, setIsBuildingPdf] = useState(false);
+  const [hasFailed, setHasFailed] = useState(false);
   const address = order.delivery.isPickup ? PICKUP_ADDRESS : order.delivery.address;
 
   const handleDownloadReceipt = async () => {
     if (isBuildingPdf) return;
     setIsBuildingPdf(true);
+    setHasFailed(false);
     try {
       // jsPDF + the embedded PT Mono font (~90KB of base64) are only ever
       // needed by the small fraction of visitors who actually click this
@@ -49,12 +52,15 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
       // regardless of how fast the import resolves (e.g. already cached),
       // so the spinner always actually gets to paint before the
       // synchronous, CPU-bound PDF layout work below blocks the thread.
-      const [{ buildReceiptPdf }] = await Promise.all([
+      const [{ buildReceiptPdf }, receipt] = await Promise.all([
         import("../../utils/receiptPdf"),
+        orderApi.getReceipt(order.number),
         new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0))),
       ]);
-      const doc = buildReceiptPdf(order);
+      const doc = buildReceiptPdf(receipt);
       doc.save(`Чек №${order.number}.pdf`);
+    } catch {
+      setHasFailed(true);
     } finally {
       setIsBuildingPdf(false);
     }
@@ -225,6 +231,11 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
           {isBuildingPdf ? "ЗАВАНТАЖЕННЯ..." : "ЗАВАНТАЖИТИ ЧЕК"}
         </Box>
       </Box>
+      {hasFailed && (
+        <Box role="alert" sx={{ mt: 1, textAlign: "right", fontSize: 13, color: RECEIPT_ACCENT_PINK }}>
+          Не вдалося завантажити чек. Спробуйте ще раз.
+        </Box>
+      )}
     </>
   );
 }

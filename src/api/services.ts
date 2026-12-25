@@ -24,6 +24,7 @@ import type {
   OrderRequest,
   SavedOrder,
   PagedOrders,
+  Receipt,
   PaginatedResponse,
   ProductModel,
   RawCategoryModel,
@@ -237,6 +238,13 @@ export const orderApi = {
   getWebDetail: async (number: string): Promise<OrderDetail> => {
     const { data } = await httpClient.get<OrderDetail>(
       `/api/v2/order/web/${number}`,
+    );
+    return data;
+  },
+
+  getReceipt: async (number: string): Promise<Receipt> => {
+    const { data } = await httpClient.get<Receipt>(
+      `/api/v2/order/web/${number}/receipt`,
     );
     return data;
   },
