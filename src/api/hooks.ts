@@ -1,10 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { authUserApi, brandApi, categoryApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, walletApi } from "./services";
+import { addressApi, authUserApi, brandApi, categoryApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, walletApi } from "./services";
 import { hasValidUserToken } from "./auth";
 import { errorStatus } from "./errors";
 import { nextCheck } from "../order/payment";
 import { useBonuses } from "./constants";
-import type { ChangePasswordRequest, SearchFilters, UpdateProfileRequest } from "./types";
+import type { AddressRequest, ChangePasswordRequest, SearchFilters, UpdateProfileRequest } from "./types";
 
 export const useNews = () =>
   useQuery({
@@ -218,6 +218,31 @@ export const useProfile = () =>
     queryFn: authUserApi.me,
     enabled: hasValidUserToken(),
   });
+
+const ADDRESSES = ["account", "addresses"];
+
+export const useAddresses = () =>
+  useQuery({
+    queryKey: ADDRESSES,
+    queryFn: addressApi.list,
+    enabled: hasValidUserToken(),
+  });
+
+export const useSaveAddress = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ address, id }: { address: AddressRequest; id?: string }) => addressApi.save(address, id),
+    onSuccess: (list) => queryClient.setQueryData(ADDRESSES, list),
+  });
+};
+
+export const useRemoveAddress = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: addressApi.remove,
+    onSuccess: (list) => queryClient.setQueryData(ADDRESSES, list),
+  });
+};
 
 export const useUpdateProfile = () => {
   const queryClient = useQueryClient();

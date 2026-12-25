@@ -1,5 +1,6 @@
 import { httpClient } from "./client";
 import type {
+  AddressRequest,
   BonusTransaction,
   BrandModel,
   CategoryModel,
@@ -7,6 +8,7 @@ import type {
   ChangePasswordResponse,
   CheckPhoneRequest,
   CheckPhoneResponse,
+  ClientAddress,
   Coupon,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
@@ -186,6 +188,20 @@ export const npApi = {
     );
     return data;
   },
+};
+
+/** Every answer is the whole list, the main address first. */
+export const addressApi = {
+  list: async (): Promise<ClientAddress[]> => (await httpClient.get<ClientAddress[]>("/api/v2/addresses")).data,
+  /** A new one without `id`. */
+  save: async (address: AddressRequest, id?: string): Promise<ClientAddress[]> =>
+    (
+      await (id
+        ? httpClient.put<ClientAddress[]>(`/api/v2/addresses/${id}`, address)
+        : httpClient.post<ClientAddress[]>("/api/v2/addresses", address))
+    ).data,
+  remove: async (id: string): Promise<ClientAddress[]> =>
+    (await httpClient.delete<ClientAddress[]>(`/api/v2/addresses/${id}`)).data,
 };
 
 // Ported from lib/app/networking/services/order_api.dart.

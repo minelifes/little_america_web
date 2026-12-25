@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import { Navigate } from "react-router-dom";
 import Header from "../components/layout/Header";
@@ -21,7 +22,9 @@ import { orderApi } from "../api/services";
 import { apiErrorText } from "../api/errors";
 import { estimateDeliveryFee } from "../order/deliveryFee";
 import { CASH_ON_DELIVERY_NOTE, DELIVERY_METHODS, isCashOnDelivery, paymentFor, UKR_POST_ID } from "../order/deliveryMethods";
-import { toE164 } from "../order/phone";
+import { parsePhoneDigits, toE164 } from "../order/phone";
+import { addressChoice } from "../order/addresses";
+import { useAddresses, useProfile } from "../api/hooks";
 import { ROUTES } from "../routes";
 import { scrollToTop } from "../utils/scroll";
 import { couponDiscount, couponFits } from "../coupons/coupon";
@@ -57,6 +60,34 @@ export default function OrderPage() {
   const payment = paymentFor(delivery.methodId, delivery.paymentMethod);
   const cashOnDelivery = isCashOnDelivery(delivery.methodId, payment);
 
+  const queryClient = useQueryClient();
+  const { data: profile } = useProfile();
+  const { data: loadedAddresses } = useAddresses();
+  const addresses = isLoggedIn ? loadedAddresses : undefined;
+  const mainAddress = addresses?.[0];
+  const pickedAddress = addresses?.find((a) => a.id === delivery.addressId);
+
+  // Only what the client hasn't typed yet.
+  useEffect(() => {
+    if (!isLoggedIn || !profile) return;
+    setPersonal((p) => ({
+      ...p,
+      name: p.name || profile.name || "",
+      lastname: p.lastname || profile.lastname || "",
+      phone: p.phone || parsePhoneDigits(profile.phone ?? ""),
+      email: p.email || profile.email || "",
+    }));
+  }, [isLoggedIn, profile]);
+
+  useEffect(() => {
+    setDelivery((d) => {
+      // Signed out: somebody else's address must not stay.
+      if (!isLoggedIn) return d.addressId ? { ...d, addressId: null, methodId: null } : d;
+      if (!mainAddress || d.methodId !== null || d.addressId) return d;
+      return { ...d, addressId: mainAddress.id, methodId: mainAddress.deliveryService };
+    });
+  }, [isLoggedIn, mainAddress]);
+
   if (payOrderId) {
     return <Navigate to={`${ROUTES.orderPayment}${payOrderId}`} replace state={{ payNow: true }} />;
   }
@@ -76,6 +107,11 @@ export default function OrderPage() {
 
   const handleSubmit = async () => {
     if (delivery.methodId === null) return;
+    const place = pickedAddress ?? delivery;
+    // A saved address can be for another person.
+    const recipient = pickedAddress?.phone
+      ? { name: pickedAddress.name ?? "", lastname: pickedAddress.lastname ?? "", phone: pickedAddress.phone }
+      : { name: personal.name, lastname: personal.lastname, phone: toE164(personal.phone) };
     setIsSubmitting(true);
     setSubmitError(null);
     try {
@@ -93,32 +129,26 @@ export default function OrderPage() {
           promoDiscount: 0,
         })),
         client: {
-          name: personal.name,
-          lastname: personal.lastname,
+          ...recipient,
           middlename: "",
-          // Was sending the bare 9-digit number with no country code — see
-          // order/phone.ts's toE164 doc comment for why that's a real bug,
-          // not just cosmetic (this value gets stored as ClientEntity.phone
-          // verbatim).
-          phone: toE164(personal.phone),
           email: personal.email || undefined,
-          npCity: delivery.npCity ?? undefined,
-          npWarehouse: delivery.npWarehouse ?? undefined,
+          npCity: place.npCity ?? undefined,
+          npWarehouse: place.npWarehouse ?? undefined,
           ukrpostCity:
             delivery.methodId === UKR_POST_ID
-              ? delivery.ukrpostCity
+              ? place.ukrpostCity
               : undefined,
           ukrpostArea:
             delivery.methodId === UKR_POST_ID
-              ? delivery.ukrpostArea
+              ? place.ukrpostArea
               : undefined,
           ukrpostDistrict:
             delivery.methodId === UKR_POST_ID
-              ? delivery.ukrpostDistrict
+              ? place.ukrpostDistrict
               : undefined,
           ukrpostIndex:
             delivery.methodId === UKR_POST_ID
-              ? delivery.ukrpostIndex
+              ? place.ukrpostIndex
               : undefined,
           sex: 0,
           birthday: 0,
@@ -129,9 +159,11 @@ export default function OrderPage() {
         couponCode: activeCoupon?.code,
         paymentMethod: payment,
         contactRequested: delivery.contactRequested,
+        ...(isLoggedIn ? addressChoice(delivery, addresses) : {}),
         sum: subtotal - (activeCoupon ? couponDiscount(activeCoupon, subtotal) : 0),
       };
       const saved = await orderApi.save(request);
+      queryClient.invalidateQueries({ queryKey: ["account", "addresses"] });
       setConfirmationImages(cart.items.map((i) => i.productImage));
       if (cashOnDelivery) {
         setNote(CASH_ON_DELIVERY_NOTE);
@@ -223,6 +255,8 @@ export default function OrderPage() {
                       <OrderDeliveryStep
                         value={delivery}
                         onChange={setDelivery}
+                        isLoggedIn={isLoggedIn}
+                        savedAddresses={addresses}
                         onBack={() => goToStep(1)}
                         onSubmit={handleSubmit}
                         isSubmitting={isSubmitting}

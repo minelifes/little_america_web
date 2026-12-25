@@ -25,6 +25,7 @@ const OrdersPage = lazy(() => import("./pages/OrdersPage"));
 const PurchasesPage = lazy(() => import("./pages/PurchasesPage"));
 const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
 const CouponsPage = lazy(() => import("./pages/CouponsPage"));
+const AddressesPage = lazy(() => import("./pages/AddressesPage"));
 const BonusesPage = lazy(() => import("./pages/BonusesPage"));
 const BonusDetailPage = lazy(() => import("./pages/BonusDetailPage"));
 
@@ -68,6 +69,7 @@ export default function App() {
             element={<OrderDetailPage />}
           />
           <Route path={ROUTES.accountCoupons} element={<CouponsPage />} />
+          <Route path={ROUTES.accountAddresses} element={<AddressesPage />} />
           {/* Bonuses program isn't launched yet — see api/constants.ts's
               useBonuses doc comment. Routes stay registered (so old links
               don't 404) but redirect to account settings while disabled. */}

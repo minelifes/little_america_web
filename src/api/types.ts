@@ -232,7 +232,33 @@ export interface OrderRequest {
   paymentMethod: PaymentMethod;
   /** Shown to the staff next to the order, does not change its status. */
   contactRequested: boolean;
+  /** The picked one of "Мої адреси". */
+  addressId?: string;
+  /** Without it the server saves the first address of the client. */
+  saveAddress?: boolean;
+  addressTitle?: string;
 }
+
+/** One of "Мої адреси". Without a phone it is for the client themselves. */
+export interface ClientAddress {
+  id: string;
+  title?: string;
+  name?: string;
+  lastname?: string;
+  middlename?: string;
+  phone?: string;
+  /** Nova Poshta or Ukrposhta, see order/deliveryMethods.ts. */
+  deliveryService: number;
+  npCity?: NPCityInfo;
+  npWarehouse?: NPWarehouse;
+  ukrpostIndex?: string;
+  ukrpostArea?: string;
+  ukrpostDistrict?: string;
+  ukrpostCity?: string;
+  main: boolean;
+}
+
+export type AddressRequest = Omit<ClientAddress, "id">;
 
 export type PaymentMethod = "ONLINE" | "ON_RECEIPT";
 

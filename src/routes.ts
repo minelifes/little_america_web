@@ -27,6 +27,7 @@ export const ROUTES = {
   // as "Замовлення" above (order detail doesn't care about origin).
   accountPurchases: "/account/purchases",
   accountCoupons: "/account/coupons",
+  accountAddresses: "/account/addresses",
   accountBonuses: "/account/bonuses",
   accountBonusDetail: "/account/bonuses/",
 } as const;
