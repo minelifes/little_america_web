@@ -11,10 +11,11 @@ import NetworkImage from "../components/common/NetworkImage";
 import NumericStepper from "../components/common/NumericStepper";
 import PackageIcon from "../components/common/PackageIcon";
 import ToProductButton from "../components/common/ToProductButton";
+import { BonusBalanceRow } from "../components/account/BonusBalanceCard";
 import BonusPill from "../components/account/BonusPill";
 import { useAuth } from "../auth/AuthContext";
 import useBonusCart from "../bonuses/useBonusCart";
-import { dayText } from "../bonuses/bonuses";
+import { bonusWord, dayText } from "../bonuses/bonuses";
 import { useBonusInfo, useBonusProducts } from "../api/hooks";
 import { storageImageUrl } from "../api/constants";
 import { apiErrorText } from "../api/errors";
@@ -52,9 +53,8 @@ export default function BonusProductsPage() {
           </Box>
           {isLoggedIn ? (
             left !== undefined && (
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, fontSize: 14 }}>
-                {left === balance ? "Ваш баланс:" : "Залишок з урахуванням кошика:"}
-                <BonusPill points={left} isLarge />
+              <Box sx={{ width: { xs: "100%", sm: 360 } }}>
+                <BonusBalanceRow title={left === balance ? "Ваш баланс" : "Залишок з урахуванням кошика"} points={left} />
               </Box>
             )
           ) : (
@@ -193,7 +193,7 @@ function BonusCard({ product }: { product: BonusProduct }) {
         </Box>
       ) : (
         <ToProductButton
-          text={isTakenOut ? "БІЛЬШЕ НЕМАЄ" : missing > 0 ? `НЕ ВИСТАЧАЄ ${missing} Б` : "В КОШИК"}
+          text={isTakenOut ? "БІЛЬШЕ НЕМАЄ" : missing > 0 ? `НЕ ВИСТАЧАЄ ${missing} ${bonusWord(missing).toUpperCase()}` : "В КОШИК"}
           width="100%"
           disabled={isGrey || left === undefined}
           onClick={add}

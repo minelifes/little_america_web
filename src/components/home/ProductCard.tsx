@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
+import EarnedBonuses from "../common/EarnedBonuses";
 import NetworkImage from "../common/NetworkImage";
 import ToProductButton from "../common/ToProductButton";
 import PackageIcon from "../common/PackageIcon";
@@ -10,8 +11,6 @@ import { ROUTES } from "../../routes";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { productApi } from "../../api/services";
-import { useBonusInfo } from "../../api/hooks";
-import { bonusesFor } from "../../bonuses/bonuses";
 import { useCart } from "../../cart/CartContext";
 import type { OptimizedProductModel } from "../../api/types";
 
@@ -33,7 +32,6 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
   const [isAdding, setIsAdding] = useState(false);
   const [cartHover, setCartHover] = useState(false);
   const finalPrice = product.price - (product.price * product.discount) / 100;
-  const bonuses = bonusesFor(useBonusInfo(), product.id, finalPrice);
   const outOfStock = !product.isInStore || product.price === 0;
   const badge = badgeText ?? (product.discount > 0 ? `-${product.discount}%` : null);
   const inCart = cart.isInCart(product.id);
@@ -150,25 +148,7 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
           <Box component="span" sx={{ fontSize: 15, fontWeight: 900 }}>
             {finalPrice.toFixed(2)} ₴
           </Box>
-          {bonuses > 0 && (
-            <Box
-              component="span"
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-                backgroundColor: "#DD5D79",
-                color: "#ffffff",
-                borderRadius: "999px",
-                fontSize: 11,
-                fontWeight: 700,
-                px: "8px",
-                py: "2px",
-              }}
-            >
-              +{bonuses} Б
-            </Box>
-          )}
+          <EarnedBonuses productId={product.id} price={finalPrice} />
           {outOfStock && (
             <Box component="span" sx={{ fontSize: 12, fontWeight: 700, color: "#e53935" }}>
               немає в наявності

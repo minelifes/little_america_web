@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { BonusAmount } from "../account/BonusPill";
 import Drawer from "@mui/material/Drawer";
 import { useNavigate } from "react-router-dom";
 import CartIcon from "../common/CartIcon";
@@ -114,7 +115,12 @@ export default function CartDrawer() {
               Усього
             </Box>
             <Box component="span" sx={{ fontSize: 22, fontWeight: 700 }}>
-              {total.toFixed(2)} ₴{bonuses.spent > 0 && ` + ${bonuses.spent} Б`}
+              {total.toFixed(2)} ₴{bonuses.spent > 0 && (
+            <>
+              {" + "}
+              <BonusAmount points={bonuses.spent} />
+            </>
+          )}
             </Box>
           </Box>
 
@@ -227,7 +233,7 @@ function CartLineItem({
 
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Box component="span" sx={{ fontSize: 15, fontWeight: 700 }}>
-            {item.bonusPrice === undefined ? `${item.sum.toFixed(2)} ₴` : `${item.bonusPrice * item.count} Б`}
+            {item.bonusPrice === undefined ? `${item.sum.toFixed(2)} ₴` : <BonusAmount points={item.bonusPrice * item.count} />}
           </Box>
           <NumericStepper value={item.count} onChange={onChangeCount} minValue={1} maxValue={maxCount} />
         </Box>

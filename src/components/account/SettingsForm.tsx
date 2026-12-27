@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import CheckIcon from "@mui/icons-material/Check";
 import FlatTextField from "../common/FlatTextField";
+import DeleteAccount from "./DeleteAccount";
 import SettingsTextLink from "./SettingsTextLink";
 import { useAuth } from "../../auth/AuthContext";
 import { isPasswordValid } from "../../auth/validation";
@@ -266,6 +267,10 @@ export default function SettingsForm() {
             disabled={updateProfile.isPending}
           />
         )}
+      </Box>
+
+      <Box sx={{ mt: 6, pt: 3, borderTop: "1px solid rgba(0,0,0,0.08)" }}>
+        <DeleteAccount />
       </Box>
     </Box>
   );

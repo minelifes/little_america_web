@@ -13,6 +13,7 @@ import { authUserApi } from "../../api/services";
 import { apiErrorText, errorStatus } from "../../api/errors";
 import { nameFromToken } from "../../auth/userDisplay";
 import { formatPhoneDisplay, parsePhoneDigits, toE164 } from "../../order/phone";
+import { ROUTES } from "../../routes";
 import { colors } from "../../theme/theme";
 import { iconHoverSx } from "../../theme/interactions";
 import Typography from "@mui/material/Typography";
@@ -33,9 +34,7 @@ type Step = "phone" | "password" | "notFound";
 // "next" state (see handlePhoneChange), since the previous check no longer
 // applies to the new number.
 //
-// No Privacy Policy / Terms of Use pages exist anywhere in this app yet, so
-// the two agreement checkboxes are plain consent text for now rather than
-// links — wire them up if/when those pages get built.
+// The two agreements open in a new tab, so that the typed phone is not lost.
 //
 // Actual account creation still happens on the full RegisterScreen (name/
 // lastname/email are required by the backend and don't fit this compact
@@ -259,12 +258,14 @@ export default function PhoneLoginDialog() {
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: "10px", mt: 1 }}>
             <AuthCheckbox
-              label="Я погоджуюсь з Політикою конфіденційності"
+              label="Я погоджуюсь з"
+              link={{ text: "Політикою конфіденційності", href: ROUTES.privacy }}
               checked={agreedPrivacy}
               onClick={() => setAgreedPrivacy((v) => !v)}
             />
             <AuthCheckbox
-              label="Я погоджуюсь з Умовами використання"
+              label="Я погоджуюсь з"
+              link={{ text: "Умовами використання", href: ROUTES.terms }}
               checked={agreedTerms}
               onClick={() => setAgreedTerms((v) => !v)}
             />

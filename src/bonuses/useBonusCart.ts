@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { useBonusBalance, useBonusInfo, useBonusProducts } from "../api/hooks";
 import { useCart } from "../cart/CartContext";
+import { bonusWord } from "./bonuses";
 import type { CartItem } from "../api/types";
 
 /** What of the cart is taken for bonuses, and whether the client can still take it. */
@@ -51,7 +52,7 @@ export default function useBonusCart() {
         : items.some(problemOf)
           ? "Змініть або приберіть товари за бонуси"
           : left !== undefined && left < 0
-            ? `Не вистачає бонусів: ${-left} Б`
+            ? `Не вистачає ${-left} ${bonusWord(-left)}`
             : undefined;
 
   /** The most pieces that this line can have. */

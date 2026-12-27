@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bonusesFor, dayText } from "../src/bonuses/bonuses.ts";
+import { bonusesFor, bonusWord, dayText, monthsText } from "../src/bonuses/bonuses.ts";
 
 const info = { enabled: true, spentSum: 100, coins: 1, excluded: [7] };
 
@@ -20,3 +20,8 @@ test("no bonuses", () => {
 });
 
 test("a day as people write it", () => assert.equal(dayText("2026-12-31"), "31.12.2026"));
+
+test("words after a number", () => {
+  assert.deepEqual([1, 2, 5, 11, 12, 21, 104].map(bonusWord), ["бонус", "бонуси", "бонусів", "бонусів", "бонусів", "бонус", "бонуси"]);
+  assert.deepEqual([1, 3, 6].map(monthsText), ["1 місяць", "3 місяці", "6 місяців"]);
+});

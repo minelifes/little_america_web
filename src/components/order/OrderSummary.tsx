@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { BonusAmount } from "../account/BonusPill";
 import NetworkImage from "../common/NetworkImage";
 import { colors } from "../../theme/theme";
 import { cartItemKey } from "../../cart/CartContext";
@@ -48,7 +49,7 @@ export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupon,
               </Box>
             </Box>
             <Box component="span" sx={{ fontSize: 14, fontWeight: 700, flexShrink: 0 }}>
-              {item.bonusPrice === undefined ? `${item.sum.toFixed(0)} UAH` : `${item.bonusPrice * item.count} Б`}
+              {item.bonusPrice === undefined ? `${item.sum.toFixed(0)} UAH` : <BonusAmount points={item.bonusPrice * item.count} />}
             </Box>
           </Box>
         ))}
@@ -73,7 +74,7 @@ export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupon,
             Бонусами:
           </Box>
           <Box component="span" sx={{ fontSize: 14 }}>
-            {bonuses} Б
+            <BonusAmount points={bonuses} />
           </Box>
         </Box>
       )}

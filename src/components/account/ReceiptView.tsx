@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
+import BonusPill, { BonusAmount } from "./BonusPill";
 import CircularProgress from "@mui/material/CircularProgress";
 import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlineOutlined";
@@ -79,25 +80,7 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
               <Box sx={{ mt: "2px", fontSize: 12, color: colors.additionalTextColor }}>x {item.count}</Box>
             </Box>
             <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px", flexShrink: 0 }}>
-              {item.bonusPrice !== undefined && (
-                <Box
-                  component="span"
-                  sx={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    backgroundColor: RECEIPT_ACCENT_PINK,
-                    color: "#ffffff",
-                    borderRadius: "999px",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    px: "10px",
-                    py: "2px",
-                  }}
-                >
-                  Б {item.bonusPrice}
-                </Box>
-              )}
+              {item.bonusPrice !== undefined && <BonusPill points={item.bonusPrice} />}
               {item.bonusPrice === undefined && (
                 <Box component="span" sx={{ fontSize: 14, fontWeight: 700 }}>
                   {item.price.toFixed(0)} UAH
@@ -171,7 +154,7 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
                 </Box>
                 <Box component="span" sx={{ fontSize: 13, fontWeight: 700, color: RECEIPT_ACCENT_PINK }}>
                   {sign}
-                  {value} Б
+                  <BonusAmount points={value} />
                 </Box>
               </Box>
             ),

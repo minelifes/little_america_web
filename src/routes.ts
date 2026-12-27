@@ -13,6 +13,9 @@ export const ROUTES = {
   products: "/products",
   aboutUs: "/aboutUs",
   contacts: "/contacts",
+  // The App Store, Google Play and the app link to these two.
+  privacy: "/privacy",
+  terms: "/terms",
   // NOT ported — landing page for the printed QR code (site / socials chooser).
   qr: "/qr",
   // What clients can take for bonuses. The reminder email of the server links here.

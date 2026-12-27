@@ -419,6 +419,14 @@ export const authUserApi = {
     );
     return data;
   },
+
+  /**
+   * For good. An account that is also linked to Apple needs Apple's window to end that link, and only the app has it.
+   * `withoutApple` deletes the account anyway, as the app does where Apple can't be asked.
+   */
+  deleteAccount: async (): Promise<void> => {
+    await httpClient.post("/api/v3/client-auth/delete-account", { withoutApple: true });
+  },
 };
 
 export const couponApi = {

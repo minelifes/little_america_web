@@ -24,7 +24,7 @@ httpClient.interceptors.request.use(async (config) => {
     config.headers.set("X-Session-Mode", "browser");
     config.withCredentials = true;
     // Public account operations must work before a session exists.
-    if (!["/api/v3/client-auth/me", "/api/v3/client-auth/change-password"].includes(path)) {
+    if (!["/api/v3/client-auth/me", "/api/v3/client-auth/change-password", "/api/v3/client-auth/delete-account"].includes(path)) {
       return config;
     }
   }

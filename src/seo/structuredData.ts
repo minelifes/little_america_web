@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { htmlToText } from "../utils/htmlToText";
 
 export interface BreadcrumbItem {
   name: string;
@@ -47,7 +48,7 @@ export function breadcrumbListJsonLd(items: BreadcrumbItem[]) {
 }
 
 export function stripHtml(html: string) {
-  return html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return htmlToText(html).replace(/\s+/g, " ").trim();
 }
 
 export function productJsonLd(product: {

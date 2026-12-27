@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { BonusAmount } from "../account/BonusPill";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import { useNavigate } from "react-router-dom";
 import NetworkImage from "../common/NetworkImage";
@@ -62,7 +63,7 @@ export default function CartStep({ onNext, error }: { onNext: () => void; error?
       />
 
       <Box sx={{ fontSize: 16, fontWeight: 700, minWidth: 90, textAlign: "right" }}>
-        {item.bonusPrice === undefined ? `${item.sum.toFixed(0)} UAH` : `${item.bonusPrice * item.count} Б`}
+        {item.bonusPrice === undefined ? `${item.sum.toFixed(0)} UAH` : <BonusAmount points={item.bonusPrice * item.count} />}
       </Box>
 
       <Box
@@ -101,7 +102,12 @@ export default function CartStep({ onNext, error }: { onNext: () => void; error?
 
       <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 4 }}>
         <Box component="span" sx={{ fontSize: 18, fontWeight: 700 }}>
-          Всього: {total.toFixed(0)} UAH{bonuses.spent > 0 && ` + ${bonuses.spent} Б`}
+          Всього: {total.toFixed(0)} UAH{bonuses.spent > 0 && (
+            <>
+              {" + "}
+              <BonusAmount points={bonuses.spent} />
+            </>
+          )}
         </Box>
       </Box>
       {(error ?? bonuses.problem) && (

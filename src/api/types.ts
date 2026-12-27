@@ -574,6 +574,8 @@ export interface BonusInfo {
   enabled: boolean;
   spentSum: number;
   coins: number;
+  /** How long they live: 0 is for ever, missing when the server doesn't say. */
+  expireMonths?: number;
   /** Ids of products that give no bonuses. */
   excluded: number[];
 }

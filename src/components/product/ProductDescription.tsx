@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import useWindowWidth from "../../hooks/useWindowWidth";
+import EarnedBonuses from "../common/EarnedBonuses";
 import GradientLine from "../common/GradientLine";
 import NumericStepper from "../common/NumericStepper";
 import ToProductButton from "../common/ToProductButton";
@@ -12,8 +13,7 @@ import { RatingSummary } from "../reviews/RatingStars";
 import { storageImageUrl } from "../../api/constants";
 import { colors } from "../../theme/theme";
 import { useCart } from "../../cart/CartContext";
-import { useBonusInfo } from "../../api/hooks";
-import { bonusesFor } from "../../bonuses/bonuses";
+import { htmlToText } from "../../utils/htmlToText";
 import type { ProductModel } from "../../api/types";
 
 // Ported from lib/resources/pages/product_page/widgets/product_description.dart
@@ -24,7 +24,6 @@ export default function ProductDescription({ product }: { product: ProductModel 
   const cart = useCart();
 
   const finalPrice = product.price - (product.price * product.discount) / 100;
-  const bonuses = bonusesFor(useBonusInfo(), product.id, finalPrice);
   const outOfStock = !product.isInStore || product.price === 0;
   // Variant selection — defaults to the first one, like the Flutter
   // SmellSelectorWidget does. Derived from the id so it stays valid if the
@@ -79,7 +78,7 @@ export default function ProductDescription({ product }: { product: ProductModel 
 
         <Box sx={{ mt: 4, fontSize: 16, fontWeight: 700 }}>Опис</Box>
         <GradientLine padding="8px 0 16px 0" />
-        <Box sx={{ fontSize: 14, whiteSpace: "pre-line" }}>{product.content}</Box>
+        <Box sx={{ fontSize: 14, whiteSpace: "pre-line" }}>{htmlToText(product.content ?? "")}</Box>
 
         {smells.length > 0 && (
           <Box sx={{ mt: 4 }}>
@@ -107,27 +106,12 @@ export default function ProductDescription({ product }: { product: ProductModel 
             <Box component="span" sx={{ fontSize: 24, fontWeight: 700 }}>
               {finalPrice.toFixed(2)} ₴
             </Box>
-            {bonuses > 0 && (
-              <Box
-                component="span"
-                sx={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  backgroundColor: "#DD5D79",
-                  color: "#ffffff",
-                  borderRadius: "999px",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  px: "10px",
-                  py: "3px",
-                }}
-              >
-                +{bonuses} Б
-              </Box>
-            )}
           </Box>
         )}
+
+        <Box sx={{ mt: 2, "&:empty": { display: "none" } }}>
+          <EarnedBonuses productId={product.id} price={finalPrice} isFull />
+        </Box>
 
         <Box sx={{ mt: 3 }}>
           {outOfStock ? (

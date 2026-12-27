@@ -124,6 +124,8 @@ export default function Footer() {
           <Box sx={{ mt: 1 }}>
             <FooterLink onClick={() => navigate(ROUTES.aboutUs)}>Про нас</FooterLink>
             <FooterLink onClick={() => navigate(ROUTES.aboutUs)}>Доставка та оплата</FooterLink>
+            <FooterLink onClick={() => navigate(ROUTES.privacy)}>Політика конфіденційності</FooterLink>
+            <FooterLink onClick={() => navigate(ROUTES.terms)}>Умови використання</FooterLink>
           </Box>
         </Box>
 

@@ -272,6 +272,8 @@ export const useChangePassword = () =>
     mutationFn: (request: ChangePasswordRequest) => authUserApi.changePassword(request),
   });
 
+export const useDeleteAccount = () => useMutation({ mutationFn: authUserApi.deleteAccount });
+
 const loadRating = ratingBatcher(reviewApi.ratings);
 
 /** Score of one product card. All cards on the screen share one request. */

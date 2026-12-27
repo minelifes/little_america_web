@@ -10,3 +10,23 @@ export function bonusesFor(info: BonusInfo | undefined, productId: number, price
 
 /** "2026-12-31" → "31.12.2026" */
 export const dayText = (day: string): string => day.split("-").reverse().join(".");
+
+/** Ukrainian plural: plural(5, "товар", "товари", "товарів"). */
+function plural(n: number, one: string, few: string, many: string): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return one;
+  return mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? few : many;
+}
+
+/** 5 → "бонусів" */
+export const bonusWord = (n: number): string => plural(n, "бонус", "бонуси", "бонусів");
+
+/** 6 → "6 місяців" */
+export const monthsText = (n: number): string => `${n} ${plural(n, "місяць", "місяці", "місяців")}`;
+
+/** 1250 → "1 250" */
+export const numberText = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, "\u00A0");
+
+/** Under everything about bonuses, the same as in the app. */
+export const BONUS_GRADIENT = "linear-gradient(#DB3A69, #BC2F5A)";
