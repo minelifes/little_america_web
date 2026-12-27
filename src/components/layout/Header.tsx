@@ -1,5 +1,6 @@
 import Box from "@mui/material/Box";
 import useWindowWidth from "../../hooks/useWindowWidth";
+import { useBonusesOn } from "../../api/hooks";
 import HeaderDesktop from "./HeaderDesktop";
 import HeaderMobile from "./HeaderMobile";
 import CartDrawer from "../cart/CartDrawer";
@@ -11,9 +12,11 @@ import AuthDrawer from "../auth/AuthDrawer";
 // AccountButton (desktop or mobile) toggles them via CartContext/AuthContext.
 export default function Header() {
   const width = useWindowWidth();
+  // One more item in the menu.
+  const bonusesOn = useBonusesOn();
   return (
     <Box sx={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 1100 }}>
-      {width < 870 ? <HeaderMobile /> : <HeaderDesktop />}
+      {width < (bonusesOn ? 970 : 870) ? <HeaderMobile /> : <HeaderDesktop />}
       <CartDrawer />
       <AuthDrawer />
     </Box>

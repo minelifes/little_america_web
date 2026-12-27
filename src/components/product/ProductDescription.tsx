@@ -8,9 +8,12 @@ import PackageIcon from "../common/PackageIcon";
 import AlreadyInCart from "./AlreadyInCart";
 import ImageGallery from "./ImageGallery";
 import SmellSelector from "./SmellSelector";
+import { RatingSummary } from "../reviews/RatingStars";
 import { storageImageUrl } from "../../api/constants";
 import { colors } from "../../theme/theme";
 import { useCart } from "../../cart/CartContext";
+import { useBonusInfo } from "../../api/hooks";
+import { bonusesFor } from "../../bonuses/bonuses";
 import type { ProductModel } from "../../api/types";
 
 // Ported from lib/resources/pages/product_page/widgets/product_description.dart
@@ -21,6 +24,7 @@ export default function ProductDescription({ product }: { product: ProductModel 
   const cart = useCart();
 
   const finalPrice = product.price - (product.price * product.discount) / 100;
+  const bonuses = bonusesFor(useBonusInfo(), product.id, finalPrice);
   const outOfStock = !product.isInStore || product.price === 0;
   // Variant selection — defaults to the first one, like the Flutter
   // SmellSelectorWidget does. Derived from the id so it stays valid if the
@@ -60,6 +64,18 @@ export default function ProductDescription({ product }: { product: ProductModel 
           {product.title}
         </Box>
         <Box sx={{ mt: 1, fontSize: 14, color: "rgba(0,0,0,0.54)" }}>{product.subTitle}</Box>
+        <Box
+          component="a"
+          href="#reviews"
+          title="До відгуків"
+          onClick={(e: React.MouseEvent) => {
+            e.preventDefault();
+            document.getElementById("reviews")?.scrollIntoView({ behavior: "smooth" });
+          }}
+          sx={{ mt: "12px", display: "inline-flex", textDecoration: "none", color: "inherit" }}
+        >
+          <RatingSummary productId={product.id} />
+        </Box>
 
         <Box sx={{ mt: 4, fontSize: 16, fontWeight: 700 }}>Опис</Box>
         <GradientLine padding="8px 0 16px 0" />
@@ -91,7 +107,7 @@ export default function ProductDescription({ product }: { product: ProductModel 
             <Box component="span" sx={{ fontSize: 24, fontWeight: 700 }}>
               {finalPrice.toFixed(2)} ₴
             </Box>
-            {!!product.bonus && product.bonus > 0 && (
+            {bonuses > 0 && (
               <Box
                 component="span"
                 sx={{
@@ -107,7 +123,7 @@ export default function ProductDescription({ product }: { product: ProductModel 
                   py: "3px",
                 }}
               >
-                +{product.bonus} Б
+                +{bonuses} Б
               </Box>
             )}
           </Box>

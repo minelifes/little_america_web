@@ -1,9 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addressApi, authUserApi, brandApi, categoryApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, walletApi } from "./services";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
+import { addressApi, authUserApi, bonusApi, brandApi, categoryApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, reviewApi, walletApi, BONUS_HISTORY_PAGE } from "./services";
 import { hasValidUserToken } from "./auth";
 import { errorStatus } from "./errors";
 import { nextCheck } from "../order/payment";
-import { useBonuses } from "./constants";
+import { noRating, ratingBatcher } from "../reviews/reviews";
 import type { AddressRequest, ChangePasswordRequest, SearchFilters, UpdateProfileRequest } from "./types";
 
 export const useNews = () =>
@@ -196,21 +196,36 @@ export const useMyCoupons = () =>
     enabled: hasValidUserToken(),
   });
 
-export const useBonusBalance = () =>
-  useQuery({
+/** Undefined until it is known. While bonuses are switched off, nothing in the shop mentions them. */
+export const useBonusInfo = () => {
+  const { data } = useQuery({ queryKey: ["bonuses", "info"], queryFn: bonusApi.getInfo, staleTime: 5 * 60 * 1000 });
+  return data;
+};
+
+export const useBonusesOn = () => useBonusInfo()?.enabled === true;
+
+export const useBonusProducts = () =>
+  useQuery({ queryKey: ["bonuses", "products"], queryFn: bonusApi.getProducts, enabled: useBonusesOn() });
+
+export const useBonusBalance = () => {
+  const isOn = useBonusesOn();
+  return useQuery({
     queryKey: ["account", "wallet"],
     queryFn: walletApi.getWallet,
-    // Bonuses program isn't launched yet — see api/constants.ts's useBonuses
-    // doc comment. Skips the fetch entirely while disabled.
-    enabled: useBonuses && hasValidUserToken(),
+    enabled: isOn && hasValidUserToken(),
   });
+};
 
-export const useBonusHistory = () =>
-  useQuery({
+export const useBonusHistory = () => {
+  const isOn = useBonusesOn();
+  return useInfiniteQuery({
     queryKey: ["account", "wallet", "history"],
-    queryFn: () => walletApi.getHistory(),
-    enabled: useBonuses && hasValidUserToken(),
+    queryFn: ({ pageParam }) => walletApi.getHistory(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last, pages) => (last.length === BONUS_HISTORY_PAGE ? pages.length + 1 : undefined),
+    enabled: isOn && hasValidUserToken(),
   });
+};
 
 export const useProfile = () =>
   useQuery({
@@ -256,3 +271,42 @@ export const useChangePassword = () =>
   useMutation({
     mutationFn: (request: ChangePasswordRequest) => authUserApi.changePassword(request),
   });
+
+const loadRating = ratingBatcher(reviewApi.ratings);
+
+/** Score of one product card. All cards on the screen share one request. */
+export const useProductRating = (productId: number) =>
+  useQuery({
+    queryKey: ["reviews", "rating", productId],
+    queryFn: () => loadRating(productId),
+    placeholderData: noRating(productId),
+    staleTime: 5 * 60 * 1000,
+  });
+
+/** Approved reviews page by page. A server without reviews gives none and 5.0, so the section still shows. */
+export const useProductReviews = (productId: number) =>
+  useInfiniteQuery({
+    queryKey: ["reviews", "product", productId],
+    queryFn: async ({ pageParam }) => {
+      try {
+        return await reviewApi.list(productId, pageParam);
+      } catch {
+        return { rating: noRating(productId).rating, total: 0, content: [] };
+      }
+    },
+    initialPageParam: 1,
+    getNextPageParam: (last, pages) =>
+      pages.reduce((n, p) => n + p.content.length, 0) < last.total && last.content.length > 0
+        ? pages.length + 1
+        : undefined,
+    enabled: Number.isFinite(productId),
+  });
+
+export const useSubmitReview = (productId: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ rating, text, captchaToken }: { rating: number; text: string; captchaToken: string }) =>
+      reviewApi.submit(productId, rating, text, captchaToken),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["reviews", "product", productId] }),
+  });
+};

@@ -1,10 +1,9 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import ScrollToTop from "./components/common/ScrollToTop";
 import { ROUTES } from "./routes";
-import { useBonuses } from "./api/constants";
 
 // Route-level code splitting — each page becomes its own chunk instead of
 // all of them (plus their dependencies, e.g. OrderDetailPage's receipt/PDF
@@ -27,7 +26,7 @@ const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
 const CouponsPage = lazy(() => import("./pages/CouponsPage"));
 const AddressesPage = lazy(() => import("./pages/AddressesPage"));
 const BonusesPage = lazy(() => import("./pages/BonusesPage"));
-const BonusDetailPage = lazy(() => import("./pages/BonusDetailPage"));
+const BonusProductsPage = lazy(() => import("./pages/BonusProductsPage"));
 
 // Minimal, style-agnostic placeholder shown only for the brief window while
 // a route's chunk downloads (near-instant after the first visit, since the
@@ -70,17 +69,8 @@ export default function App() {
           />
           <Route path={ROUTES.accountCoupons} element={<CouponsPage />} />
           <Route path={ROUTES.accountAddresses} element={<AddressesPage />} />
-          {/* Bonuses program isn't launched yet — see api/constants.ts's
-              useBonuses doc comment. Routes stay registered (so old links
-              don't 404) but redirect to account settings while disabled. */}
-          <Route
-            path={ROUTES.accountBonuses}
-            element={useBonuses ? <BonusesPage /> : <Navigate to={ROUTES.accountSettings} replace />}
-          />
-          <Route
-            path={`${ROUTES.accountBonusDetail}:number`}
-            element={useBonuses ? <BonusDetailPage /> : <Navigate to={ROUTES.accountSettings} replace />}
-          />
+          <Route path={ROUTES.accountBonuses} element={<BonusesPage />} />
+          <Route path={ROUTES.bonuses} element={<BonusProductsPage />} />
         </Routes>
       </Suspense>
     </>

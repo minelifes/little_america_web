@@ -45,22 +45,33 @@ interface TurnstileWidgetProps {
   onExpire?: () => void;
   /** Change it after a failed submit: Cloudflare accepts each token only once, so the next try needs a new one. */
   attempt?: number;
+  /** Checked by the server, so that a token of one form can't be used on another. */
+  action?: string;
+  /** Another widget than the login one. */
+  siteKey?: string;
 }
 
-export default function TurnstileWidget({ onVerify, onExpire, attempt = 0 }: TurnstileWidgetProps) {
+export default function TurnstileWidget({
+  onVerify,
+  onExpire,
+  attempt = 0,
+  action,
+  siteKey = TURNSTILE_SITE_KEY,
+}: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY || TURNSTILE_SITE_KEY.startsWith("PLACEHOLDER") || !containerRef.current) return;
+    if (!siteKey || siteKey.startsWith("PLACEHOLDER") || !containerRef.current) return;
     let cancelled = false;
 
     loadTurnstileScript().then(() => {
       if (cancelled || !window.turnstile || !containerRef.current) return;
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
-        sitekey: TURNSTILE_SITE_KEY,
+        sitekey: siteKey,
         callback: onVerify,
         "expired-callback": onExpire,
+        ...(action ? { action } : {}),
       });
     });
 
@@ -80,7 +91,7 @@ export default function TurnstileWidget({ onVerify, onExpire, attempt = 0 }: Tur
     if (attempt > 0 && widgetIdRef.current) window.turnstile?.reset(widgetIdRef.current);
   }, [attempt]);
 
-  if (!TURNSTILE_SITE_KEY || TURNSTILE_SITE_KEY.startsWith("PLACEHOLDER")) return null;
+  if (!siteKey || siteKey.startsWith("PLACEHOLDER")) return null;
 
   return <div ref={containerRef} style={{ margin: "4px 0" }} />;
 }

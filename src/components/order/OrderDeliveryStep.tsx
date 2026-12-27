@@ -71,6 +71,8 @@ interface OrderDeliveryStepProps {
   onBack: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
+  /** Everything is taken for bonuses. */
+  nothingToPay?: boolean;
 }
 
 // Ported from lib/resources/pages/order_page/widgets/order_address.dart +
@@ -86,6 +88,7 @@ export default function OrderDeliveryStep({
   onBack,
   onSubmit,
   isSubmitting,
+  nothingToPay = false,
 }: OrderDeliveryStepProps) {
   const set = (patch: Partial<DeliveryData>) => onChange({ ...value, ...patch });
   const addresses = savedAddresses ?? [];
@@ -178,32 +181,36 @@ export default function OrderDeliveryStep({
 
       {/* Names and rows follow the brandbook of the bank: a shop with one acquirer names the way to pay, not the bank.
           https://monobank.ua/knowledge-base/acquiring/online/brandbook */}
-      <Box id="payment-title" sx={{ mt: 5, fontSize: 15, fontWeight: 700 }}>
-        Спосіб оплати
-      </Box>
-      <Box role="radiogroup" aria-labelledby="payment-title" sx={{ mt: 2, maxWidth: 780, display: "grid", gap: "12px" }}>
-        <PaymentOption
-          title="Онлайн-оплата карткою, Google Pay або Apple Pay"
-          subtitle="Безпечна оплата на сайті"
-          note={canPayOnReceipt(value.methodId) ? undefined : "Укрпоштою відправляємо лише з повною передоплатою."}
-          icon={<CardIcon />}
-          trailing={<PaymentLogos />}
-          checked={payment === "ONLINE"}
-          onClick={() => set({ paymentMethod: "ONLINE" })}
-        />
-        {canPayOnReceipt(value.methodId) && (
-          <PaymentOption
-            title="При отриманні"
-            subtitle={`Оплата готівкою або карткою у ${value.methodId === SELF_PICKUP_ID ? "магазині" : "відділенні"}`}
-            note={isCashOnDelivery(value.methodId, payment) ? CASH_ON_DELIVERY_NOTE : undefined}
-            icon={<CashIcon />}
-            trailing={<ParcelBadge />}
-            compact
-            checked={payment === "ON_RECEIPT"}
-            onClick={() => set({ paymentMethod: "ON_RECEIPT" })}
-          />
-        )}
-      </Box>
+      {!nothingToPay && (
+        <>
+          <Box id="payment-title" sx={{ mt: 5, fontSize: 15, fontWeight: 700 }}>
+            Спосіб оплати
+          </Box>
+          <Box role="radiogroup" aria-labelledby="payment-title" sx={{ mt: 2, maxWidth: 780, display: "grid", gap: "12px" }}>
+            <PaymentOption
+              title="Онлайн-оплата карткою, Google Pay або Apple Pay"
+              subtitle="Безпечна оплата на сайті"
+              note={canPayOnReceipt(value.methodId) ? undefined : "Укрпоштою відправляємо лише з повною передоплатою."}
+              icon={<CardIcon />}
+              trailing={<PaymentLogos />}
+              checked={payment === "ONLINE"}
+              onClick={() => set({ paymentMethod: "ONLINE" })}
+            />
+            {canPayOnReceipt(value.methodId) && (
+              <PaymentOption
+                title="При отриманні"
+                subtitle={`Оплата готівкою або карткою у ${value.methodId === SELF_PICKUP_ID ? "магазині" : "відділенні"}`}
+                note={isCashOnDelivery(value.methodId, payment) ? CASH_ON_DELIVERY_NOTE : undefined}
+                icon={<CashIcon />}
+                trailing={<ParcelBadge />}
+                compact
+                checked={payment === "ON_RECEIPT"}
+                onClick={() => set({ paymentMethod: "ON_RECEIPT" })}
+              />
+            )}
+          </Box>
+        </>
+      )}
 
       <Box sx={{ mt: 5, fontSize: 15, fontWeight: 700 }}>Маєте питання?</Box>
       <Box sx={{ mt: 2 }}>
@@ -238,7 +245,7 @@ export default function OrderDeliveryStep({
         {isSubmitting ? (
           <CircularProgress size={28} sx={{ color: colors.mainTextColor }} />
         ) : (
-          <ToProductButton text={payment === "ONLINE" ? "ПЕРЕЙТИ ДО ОПЛАТИ" : "ОФОРМИТИ ЗАМОВЛЕННЯ"} width={260} onClick={onSubmit} disabled={!valid} />
+          <ToProductButton text={payment === "ONLINE" && !nothingToPay ? "ПЕРЕЙТИ ДО ОПЛАТИ" : "ОФОРМИТИ ЗАМОВЛЕННЯ"} width={260} onClick={onSubmit} disabled={!valid} />
         )}
       </Box>
     </Box>

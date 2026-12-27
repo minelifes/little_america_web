@@ -7,6 +7,7 @@ import SearchResultsDropdown from "./SearchResultsDropdown";
 import CartButton from "./CartButton";
 import AccountButton from "./AccountButton";
 import { leftBumpPillPath } from "./headerShapes";
+import { useBonusesOn } from "../../api/hooks";
 import { ROUTES } from "../../routes";
 import { colors } from "../../theme/theme";
 import useElementWidth from "../../hooks/useElementWidth";
@@ -34,6 +35,7 @@ const BAR_TEXT_PADDING_LEFT = CIRCLE_LEFT + CIRCLE_SIZE + 14 - SIDE_INSET;
 export default function HeaderDesktop() {
   const [isSearchVisible, setSearchVisible] = useState(false);
   const [searchValue, setSearchValue] = useState("");
+  const bonusesOn = useBonusesOn();
   const navigate = useNavigate();
   const [containerRef, containerWidth] = useElementWidth<HTMLDivElement>();
 
@@ -102,6 +104,7 @@ export default function HeaderDesktop() {
             <Box sx={{ display: "flex", alignItems: "center" }}>
               <MenuItem text="Головна" route={ROUTES.home} />
               <MenuItem text="Товари" route={ROUTES.products} />
+              {bonusesOn && <MenuItem text="Бонуси" route={ROUTES.bonuses} />}
               <MenuItem text="Про нас" route={ROUTES.aboutUs} />
               <MenuItem text="Контакти" route={ROUTES.contacts} />
             </Box>

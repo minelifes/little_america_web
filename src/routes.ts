@@ -15,6 +15,8 @@ export const ROUTES = {
   contacts: "/contacts",
   // NOT ported — landing page for the printed QR code (site / socials chooser).
   qr: "/qr",
+  // What clients can take for bonuses. The reminder email of the server links here.
+  bonuses: "/bonuses",
   order: "/order",
   // The bank returns the customer here, so the server builds this address too.
   orderPayment: "/order/payment/",
@@ -29,5 +31,4 @@ export const ROUTES = {
   accountCoupons: "/account/coupons",
   accountAddresses: "/account/addresses",
   accountBonuses: "/account/bonuses",
-  accountBonusDetail: "/account/bonuses/",
 } as const;

@@ -11,7 +11,7 @@ import PaymentStateBadge from "../order/PaymentStateBadge";
 import { canPay } from "../../order/payment";
 import { PICKUP_ADDRESS } from "../../order/deliveryMethods";
 import { ROUTES } from "../../routes";
-import { storageImageUrl, useBonuses } from "../../api/constants";
+import { storageImageUrl } from "../../api/constants";
 import { orderApi } from "../../api/services";
 import { colors } from "../../theme/theme";
 import { discountText } from "../../coupons/coupon";
@@ -22,17 +22,10 @@ export const RECEIPT_ACCENT_PINK = "#DD5D79";
 
 interface ReceiptViewProps {
   order: OrderDetail;
-  /** The 4th meta row differs between the orders receipt ("Статус:" + a
-   * colored badge) and the bonuses receipt ("Тип замовлення:" + plain text)
-   * — everything else in the receipt is identical, so this is the only
-   * thing callers need to parameterize. */
   metaExtra: { label: string; content: ReactNode };
 }
 
-// Shared receipt body — used by both OrderDetailPage ("Замовлення" ›
-// receipt) and BonusDetailPage ("Бонуси" › receipt), since a bonus
-// transaction is just a view onto the same order data via a different entry
-// point (see account/mockBonuses.ts). NOT ported from Dart. "ЗАВАНТАЖИТИ
+// The receipt body of OrderDetailPage. NOT ported from Dart. "ЗАВАНТАЖИТИ
 // ЧЕК" makes a PDF the same as the paper receipt, see utils/receiptPdf.ts.
 export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
   const [isBuildingPdf, setIsBuildingPdf] = useState(false);
@@ -86,7 +79,7 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
               <Box sx={{ mt: "2px", fontSize: 12, color: colors.additionalTextColor }}>x {item.count}</Box>
             </Box>
             <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px", flexShrink: 0 }}>
-              {useBonuses && item.bonusPoints && (
+              {item.bonusPrice !== undefined && (
                 <Box
                   component="span"
                   sx={{
@@ -102,12 +95,14 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
                     py: "2px",
                   }}
                 >
-                  Б {item.bonusPoints}
+                  Б {item.bonusPrice}
                 </Box>
               )}
-              <Box component="span" sx={{ fontSize: 14, fontWeight: 700 }}>
-                {item.price.toFixed(0)} UAH
-              </Box>
+              {item.bonusPrice === undefined && (
+                <Box component="span" sx={{ fontSize: 14, fontWeight: 700 }}>
+                  {item.price.toFixed(0)} UAH
+                </Box>
+              )}
             </Box>
           </Box>
         ))}
@@ -163,15 +158,23 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
       </Box>
 
       <Box sx={{ borderRadius: "14px", backgroundColor: "rgba(0,0,0,0.02)", p: 3, maxWidth: 480 }}>
-        {useBonuses && (
-          <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
-            <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
-              Нараховані бали:
-            </Box>
-            <Box component="span" sx={{ fontSize: 13, fontWeight: 700, color: RECEIPT_ACCENT_PINK, display: "flex", alignItems: "center", gap: "4px" }}>
-              +{order.bonusesEarned} Б
-            </Box>
-          </Box>
+        {[
+          { label: "Нараховано бонусів:", value: order.bonusesEarned, sign: "+" },
+          { label: "Бонуси після оплати:", value: order.bonusesExpected, sign: "+" },
+          { label: "Сплачено бонусами:", value: order.bonusesSpent, sign: "−" },
+        ].map(
+          ({ label, value, sign }) =>
+            value > 0 && (
+              <Box key={label} sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
+                <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
+                  {label}
+                </Box>
+                <Box component="span" sx={{ fontSize: 13, fontWeight: 700, color: RECEIPT_ACCENT_PINK }}>
+                  {sign}
+                  {value} Б
+                </Box>
+              </Box>
+            ),
         )}
         <Box sx={{ display: "flex", justifyContent: "space-between", mb: order.coupon ? 1 : 2 }}>
           <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
@@ -202,35 +205,38 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
         </Box>
       </Box>
 
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 4 }}>
-        <Box
-          component="button"
-          type="button"
-          onClick={handleDownloadReceipt}
-          disabled={isBuildingPdf}
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "10px",
-            height: 50,
-            px: "28px",
-            border: "none",
-            borderRadius: "10px",
-            backgroundColor: colors.mainColor,
-            color: "#ffffff",
-            fontFamily: "inherit",
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: "0.5px",
-            cursor: isBuildingPdf ? "default" : "pointer",
-            opacity: isBuildingPdf ? 0.75 : 1,
-          }}
-        >
-          {isBuildingPdf && <CircularProgress size={16} thickness={5} sx={{ color: "#ffffff" }} />}
-          {isBuildingPdf ? "ЗАВАНТАЖЕННЯ..." : "ЗАВАНТАЖИТИ ЧЕК"}
+      {/* What is taken for bonuses is not on the receipt, so without money there is none. */}
+      {order.items.some((i) => i.bonusPrice === undefined) && (
+        <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 4 }}>
+          <Box
+            component="button"
+            type="button"
+            onClick={handleDownloadReceipt}
+            disabled={isBuildingPdf}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "10px",
+              height: 50,
+              px: "28px",
+              border: "none",
+              borderRadius: "10px",
+              backgroundColor: colors.mainColor,
+              color: "#ffffff",
+              fontFamily: "inherit",
+              fontSize: 13,
+              fontWeight: 700,
+              letterSpacing: "0.5px",
+              cursor: isBuildingPdf ? "default" : "pointer",
+              opacity: isBuildingPdf ? 0.75 : 1,
+            }}
+          >
+            {isBuildingPdf && <CircularProgress size={16} thickness={5} sx={{ color: "#ffffff" }} />}
+            {isBuildingPdf ? "ЗАВАНТАЖЕННЯ..." : "ЗАВАНТАЖИТИ ЧЕК"}
+          </Box>
         </Box>
-      </Box>
+      )}
       {hasFailed && (
         <Box role="alert" sx={{ mt: 1, textAlign: "right", fontSize: 13, color: RECEIPT_ACCENT_PINK }}>
           Не вдалося завантажити чек. Спробуйте ще раз.

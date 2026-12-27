@@ -19,7 +19,7 @@ import OrderConfirmation from "../components/order/OrderConfirmation";
 import { useAuth } from "../auth/AuthContext";
 import { useCart } from "../cart/CartContext";
 import { orderApi } from "../api/services";
-import { apiErrorText } from "../api/errors";
+import { apiErrorText, errorStatus } from "../api/errors";
 import { estimateDeliveryFee } from "../order/deliveryFee";
 import { CASH_ON_DELIVERY_NOTE, DELIVERY_METHODS, isCashOnDelivery, paymentFor, UKR_POST_ID } from "../order/deliveryMethods";
 import { parsePhoneDigits, toE164 } from "../order/phone";
@@ -58,7 +58,8 @@ export default function OrderPage() {
   const activeCoupon = coupon && isLoggedIn && couponFits(coupon, subtotal) ? coupon : null;
   const deliveryFee = estimateDeliveryFee(delivery.methodId);
   const payment = paymentFor(delivery.methodId, delivery.paymentMethod);
-  const cashOnDelivery = isCashOnDelivery(delivery.methodId, payment);
+  const nothingToPay = cart.items.every((i) => i.bonusPrice !== undefined);
+  const cashOnDelivery = !nothingToPay && isCashOnDelivery(delivery.methodId, payment);
 
   const queryClient = useQueryClient();
   const { data: profile } = useProfile();
@@ -123,6 +124,7 @@ export default function OrderPage() {
           smellId: i.smell?.id,
           smellTitle: i.smell?.title,
           isPresent: false,
+          bonusPrice: i.bonusPrice,
           // The coupon is for the whole order (`couponCode` below), so this is
           // always 0, not the product's own sale discount (already baked
           // into `sum`/the item's displayed price).
@@ -163,7 +165,8 @@ export default function OrderPage() {
         sum: subtotal - (activeCoupon ? couponDiscount(activeCoupon, subtotal) : 0),
       };
       const saved = await orderApi.save(request);
-      queryClient.invalidateQueries({ queryKey: ["account", "addresses"] });
+      queryClient.invalidateQueries({ queryKey: ["account"] });
+      queryClient.invalidateQueries({ queryKey: ["bonuses", "products"] });
       setConfirmationImages(cart.items.map((i) => i.productImage));
       if (cashOnDelivery) {
         setNote(CASH_ON_DELIVERY_NOTE);
@@ -171,10 +174,16 @@ export default function OrderPage() {
         setNote("Ми зв’яжемося з вами, щоб відповісти на ваші питання.");
       }
       cart.clear();
-      if (payment === "ONLINE" && saved.id) setPayOrderId(saved.id);
+      if (payment === "ONLINE" && saved.id && saved.sum > 0) setPayOrderId(saved.id);
       setOrderNumber(String(saved.number));
     } catch (e) {
       setSubmitError(apiErrorText(e, "Не вдалося оформити замовлення. Спробуйте ще раз."));
+      // Not enough bonuses, or somebody took the last product: the client has to change the cart.
+      if (errorStatus(e) === 409 && cart.items.some((i) => i.bonusPrice !== undefined)) {
+        queryClient.invalidateQueries({ queryKey: ["account", "wallet"] });
+        queryClient.invalidateQueries({ queryKey: ["bonuses"] });
+        goToStep(0);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -235,7 +244,15 @@ export default function OrderPage() {
 
             <GradientLine padding="16px 0 36px 0" />
 
-            {step === 0 && <CartStep onNext={() => goToStep(1)} />}
+            {step === 0 && (
+              <CartStep
+                error={submitError}
+                onNext={() => {
+                  setSubmitError(null);
+                  goToStep(1);
+                }}
+              />
+            )}
 
             {step > 0 && (
               <Box sx={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
@@ -260,6 +277,7 @@ export default function OrderPage() {
                         onBack={() => goToStep(1)}
                         onSubmit={handleSubmit}
                         isSubmitting={isSubmitting}
+                        nothingToPay={nothingToPay}
                       />
                       {submitError && (
                         <Box sx={{ mt: 2, color: "#e53935", fontSize: 13 }}>
@@ -275,7 +293,7 @@ export default function OrderPage() {
                     subtotal={subtotal}
                     coupon={activeCoupon}
                     deliveryFee={step === 2 ? deliveryFee : 0}
-                    paidOnline={step === 2 && payment === "ONLINE"}
+                    paidOnline={step === 2 && (nothingToPay || payment === "ONLINE")}
                   />
                 </Box>
               </Box>

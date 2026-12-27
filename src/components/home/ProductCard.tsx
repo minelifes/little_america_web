@@ -3,12 +3,15 @@ import Box from "@mui/material/Box";
 import NetworkImage from "../common/NetworkImage";
 import ToProductButton from "../common/ToProductButton";
 import PackageIcon from "../common/PackageIcon";
+import { RatingSummary } from "../reviews/RatingStars";
 import { prepareImageUrl } from "../../api/constants";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { productApi } from "../../api/services";
+import { useBonusInfo } from "../../api/hooks";
+import { bonusesFor } from "../../bonuses/bonuses";
 import { useCart } from "../../cart/CartContext";
 import type { OptimizedProductModel } from "../../api/types";
 
@@ -30,6 +33,7 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
   const [isAdding, setIsAdding] = useState(false);
   const [cartHover, setCartHover] = useState(false);
   const finalPrice = product.price - (product.price * product.discount) / 100;
+  const bonuses = bonusesFor(useBonusInfo(), product.id, finalPrice);
   const outOfStock = !product.isInStore || product.price === 0;
   const badge = badgeText ?? (product.discount > 0 ? `-${product.discount}%` : null);
   const inCart = cart.isInCart(product.id);
@@ -72,7 +76,7 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
   };
 
   return (
-    <Box sx={{ width, minHeight: 380, display: "flex", flexDirection: "column" }}>
+    <Box sx={{ width, minHeight: 404, display: "flex", flexDirection: "column" }}>
       <Box sx={{ width, height: 200, flexShrink: 0, position: "relative" }}>
         <NetworkImage src={prepareImageUrl(product.image)} alt={product.title} priority={priority} />
         {badge && (
@@ -129,6 +133,9 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
       >
         {product.subTitle}
       </Box>
+      <Box sx={{ mt: "6px", flexShrink: 0 }}>
+        <RatingSummary productId={product.id} compact />
+      </Box>
 
       <Box sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2, my: 2 }}>
@@ -143,7 +150,7 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
           <Box component="span" sx={{ fontSize: 15, fontWeight: 900 }}>
             {finalPrice.toFixed(2)} ₴
           </Box>
-          {!!product.bonus && product.bonus > 0 && (
+          {bonuses > 0 && (
             <Box
               component="span"
               sx={{
@@ -159,7 +166,7 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
                 py: "2px",
               }}
             >
-              +{product.bonus} Б
+              +{bonuses} Б
             </Box>
           )}
           {outOfStock && (

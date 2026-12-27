@@ -10,11 +10,10 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import AuthDrawerHeader from "./AuthDrawerHeader";
 import ArrowIcon from "../common/ArrowIcon";
 import { useAuth } from "../../auth/AuthContext";
-import { useBonusBalance } from "../../api/hooks";
+import { useBonusBalance, useBonusesOn } from "../../api/hooks";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
 import { formatPhoneDisplay } from "../../order/phone";
-import { useBonuses } from "../../api/constants";
 
 // Matches the reference screenshot's logged-in account screen — replaces
 // the previous minimal placeholder now that a real design exists. Shown
@@ -49,6 +48,7 @@ const BONUS_DECORATIONS = [
 export default function AccountScreen() {
   const auth = useAuth();
   const navigate = useNavigate();
+  const bonusesOn = useBonusesOn();
   const { data: wallet } = useBonusBalance();
   const name = auth.userDisplay?.name?.trim();
   const phone = auth.userDisplay?.phone ?? "";
@@ -112,11 +112,22 @@ export default function AccountScreen() {
           </Box>
         </Box>
 
-        {useBonuses && (
+        {bonusesOn && (
         <Box
+          component="button"
+          type="button"
+          onClick={() => {
+            auth.close();
+            navigate(ROUTES.accountBonuses);
+          }}
           sx={{
             position: "relative",
             overflow: "hidden",
+            width: "100%",
+            p: 0,
+            border: "none",
+            cursor: "pointer",
+            fontFamily: "inherit",
             borderRadius: "999px",
             backgroundColor: ACCENT_PINK_LIGHT,
             height: 68,
@@ -259,7 +270,7 @@ export default function AccountScreen() {
               navigate(ROUTES.accountAddresses);
             }}
           />
-          {useBonuses && (
+          {bonusesOn && (
             <AccountMenuRow
               icon={<WorkspacePremiumOutlinedIcon sx={{ fontSize: 22 }} />}
               label="Бонуси"

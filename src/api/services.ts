@@ -1,6 +1,8 @@
 import { httpClient } from "./client";
 import type {
   AddressRequest,
+  BonusInfo,
+  BonusProduct,
   BonusTransaction,
   BrandModel,
   CategoryModel,
@@ -15,6 +17,7 @@ import type {
   LoginByPhoneRequest,
   LoginRequest,
   MyCoupons,
+  MyReview,
   NewsModel,
   NPCityInfo,
   NPWarehouse,
@@ -27,6 +30,8 @@ import type {
   Receipt,
   PaginatedResponse,
   ProductModel,
+  ProductRating,
+  ProductReviews,
   RawCategoryModel,
   RegisterRequest,
   RegisterResponse,
@@ -210,7 +215,7 @@ export const orderApi = {
   // POST /api/v2/order/web/save answers with the whole order.
   save: async (order: OrderRequest): Promise<SavedOrder> => {
     const { data } = await httpClient.post<SavedOrder>("/api/v2/order/web/save", order);
-    return { id: data.id, number: data.number };
+    return { id: data.id, number: data.number, sum: data.sum };
   },
 
   // NOT ported — My Orders list/detail. Confirmed real endpoints added to
@@ -250,18 +255,27 @@ export const orderApi = {
   },
 };
 
-// NOT ported — bonus/loyalty wallet. Confirmed real endpoints added to the
-// Kotlin backend in this pass (see WalletController) — the balance-read
-// endpoint (GET /api/v2/wallet) already existed and worked before this
-// change, but nothing ever credited a balance or exposed transaction
-// history until now (see the per-product `bonus` field on OptimizedProductModel).
+export const bonusApi = {
+  getInfo: async (): Promise<BonusInfo> => {
+    const { data } = await httpClient.get<BonusInfo>("/api/v2/bonuses/info");
+    return data;
+  },
+
+  getProducts: async (): Promise<BonusProduct[]> => {
+    const { data } = await httpClient.get<BonusProduct[]>("/api/v2/bonuses/products");
+    return data;
+  },
+};
+
+export const BONUS_HISTORY_PAGE = 50;
+
 export const walletApi = {
   getWallet: async (): Promise<WalletModel> => {
     const { data } = await httpClient.get<WalletModel>("/api/v2/wallet");
     return data;
   },
 
-  getHistory: async (page = 1, count = 50): Promise<BonusTransaction[]> => {
+  getHistory: async (page = 1, count = BONUS_HISTORY_PAGE): Promise<BonusTransaction[]> => {
     const { data } = await httpClient.get<BonusTransaction[]>(
       "/api/v2/wallet/history",
       { params: { page, count } },
@@ -438,5 +452,39 @@ export const paymentApi = {
       timeout: 20_000,
     });
     return data;
+  },
+};
+
+// Stars and comments. Only approved reviews are shown and counted; a sent
+// review waits for the staff in SmartSeller.
+export const reviewApi = {
+  /** Newest first, 20 a page, from 1. */
+  list: async (productId: number, page = 1): Promise<ProductReviews> => {
+    const { data } = await httpClient.get<ProductReviews>(`/api/v2/reviews/product/${productId}`, { params: { page } });
+    return { rating: data.rating, total: data.total, content: data.content ?? [] };
+  },
+
+  /** At most MAX_RATINGS ids, see reviews/reviews.ts. */
+  ratings: async (ids: number[]): Promise<ProductRating[]> => {
+    const { data } = await httpClient.get<ProductRating[]>("/api/v2/reviews/ratings", {
+      params: { ids: ids.join(",") },
+    });
+    return data;
+  },
+
+  /** null when the customer hasn't written one. Needs a logged-in customer. */
+  mine: async (productId: number): Promise<MyReview | null> => {
+    const { data } = await httpClient.get<{ review?: MyReview }>(`/api/v2/reviews/product/${productId}/mine`);
+    return data.review ?? null;
+  },
+
+  /** One review per customer and product: sending again replaces it, and it waits for the check again. */
+  submit: async (productId: number, rating: number, text: string, captchaToken: string): Promise<MyReview | null> => {
+    const { data } = await httpClient.post<{ review?: MyReview }>(`/api/v2/reviews/product/${productId}`, {
+      rating,
+      text,
+      captchaToken,
+    });
+    return data.review ?? null;
   },
 };

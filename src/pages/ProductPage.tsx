@@ -7,6 +7,7 @@ import GradientLine from "../components/common/GradientLine";
 import Breadcrumbs from "../components/common/Breadcrumbs";
 import ProductDescription from "../components/product/ProductDescription";
 import ProductGrid from "../components/home/ProductGrid";
+import ReviewsSection from "../components/reviews/ReviewsSection";
 import { useCategories, useProduct, useRelatedProducts } from "../api/hooks";
 import { getAncestors, getCategoryById } from "../api/categoryTree";
 import { storageImageUrl } from "../api/constants";
@@ -156,6 +157,8 @@ export default function ProductPage() {
           <GradientLine padding="16px 0" />
           <Box sx={{ pt: 2 }} />
           <ProductDescription product={product} />
+          <ReviewsSection productId={product.id} />
+          <Box sx={{ height: 32 }} />
         </Box>
 
         <GradientLine />

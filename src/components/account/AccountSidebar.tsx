@@ -9,9 +9,9 @@ import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOu
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import ArrowIcon from "../common/ArrowIcon";
 import { useAuth } from "../../auth/AuthContext";
+import { useBonusesOn } from "../../api/hooks";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
-import { useBonuses } from "../../api/constants";
 
 export type AccountSection = "settings" | "orders" | "purchases" | "coupons" | "addresses" | "bonuses";
 
@@ -28,6 +28,7 @@ interface AccountSidebarProps {
 export default function AccountSidebar({ active }: AccountSidebarProps) {
   const auth = useAuth();
   const navigate = useNavigate();
+  const bonusesOn = useBonusesOn();
 
   return (
     <Box sx={{ width: 280, flexShrink: 0, display: "flex", flexDirection: "column" }}>
@@ -62,7 +63,7 @@ export default function AccountSidebar({ active }: AccountSidebarProps) {
           isActive={active === "addresses"}
           onClick={active === "addresses" ? undefined : () => navigate(ROUTES.accountAddresses)}
         />
-        {useBonuses && (
+        {bonusesOn && (
           <SidebarRow
             icon={<WorkspacePremiumOutlinedIcon sx={{ fontSize: 20 }} />}
             label="Бонуси"

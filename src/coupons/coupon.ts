@@ -9,7 +9,7 @@ export const discountText = (d: CouponDiscount): string =>
 
 /** A sum never makes the order free, the server refuses it too. */
 export const couponFits = (coupon: Coupon, subtotal: number): boolean =>
-  coupon.discountType === "PERCENT" || subtotal > coupon.discountValue;
+  subtotal > (coupon.discountType === "PERCENT" ? 0 : coupon.discountValue);
 
 /** What the coupon takes off. The server counts it again on its own. */
 export const couponDiscount = (coupon: Coupon, subtotal: number): number =>

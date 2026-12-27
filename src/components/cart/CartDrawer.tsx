@@ -6,6 +6,8 @@ import CloseIcon from "../common/CloseIcon";
 import NumericStepper from "../common/NumericStepper";
 import NetworkImage from "../common/NetworkImage";
 import GradientLine from "../common/GradientLine";
+import BonusDivider from "./BonusDivider";
+import useBonusCart from "../../bonuses/useBonusCart";
 import { cartItemKey, useCart } from "../../cart/CartContext";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
@@ -21,6 +23,19 @@ export default function CartDrawer() {
   const cart = useCart();
   const navigate = useNavigate();
   const total = cart.items.reduce((sum, i) => sum + i.sum, 0);
+
+  const bonuses = useBonusCart();
+
+  const line = (item: CartItem) => (
+    <CartLineItem
+      key={cartItemKey(item)}
+      item={item}
+      maxCount={bonuses.maxCount(item)}
+      problem={bonuses.problemOf(item)}
+      onRemove={() => cart.removeItem(item)}
+      onChangeCount={(count) => cart.changeCount(item, count)}
+    />
+  );
 
   const handleCheckout = () => {
     cart.close();
@@ -83,14 +98,11 @@ export default function CartDrawer() {
             Кошик порожній
           </Box>
         ) : (
-          cart.items.map((item) => (
-            <CartLineItem
-              key={cartItemKey(item)}
-              item={item}
-              onRemove={() => cart.removeItem(item)}
-              onChangeCount={(count) => cart.changeCount(item, count)}
-            />
-          ))
+          <>
+            {cart.items.filter((i) => i.bonusPrice === undefined).map(line)}
+            {bonuses.items.length > 0 && <BonusDivider left={bonuses.left} />}
+            {bonuses.items.map(line)}
+          </>
         )}
       </Box>
 
@@ -102,7 +114,7 @@ export default function CartDrawer() {
               Усього
             </Box>
             <Box component="span" sx={{ fontSize: 22, fontWeight: 700 }}>
-              {total.toFixed(2)} ₴
+              {total.toFixed(2)} ₴{bonuses.spent > 0 && ` + ${bonuses.spent} Б`}
             </Box>
           </Box>
 
@@ -141,10 +153,14 @@ export default function CartDrawer() {
 
 function CartLineItem({
   item,
+  maxCount,
+  problem,
   onRemove,
   onChangeCount,
 }: {
   item: CartItem;
+  maxCount: number;
+  problem?: string;
   onRemove: () => void;
   onChangeCount: (count: number) => void;
 }) {
@@ -181,6 +197,11 @@ function CartLineItem({
                 {item.smell.title}
               </Box>
             )}
+            {problem && (
+              <Box component="span" sx={{ display: "block", fontSize: 12, color: "#e53935" }}>
+                {problem}
+              </Box>
+            )}
           </Box>
           <Box
             component="button"
@@ -206,9 +227,9 @@ function CartLineItem({
 
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Box component="span" sx={{ fontSize: 15, fontWeight: 700 }}>
-            {item.sum.toFixed(2)} ₴
+            {item.bonusPrice === undefined ? `${item.sum.toFixed(2)} ₴` : `${item.bonusPrice * item.count} Б`}
           </Box>
-          <NumericStepper value={item.count} onChange={onChangeCount} minValue={1} />
+          <NumericStepper value={item.count} onChange={onChangeCount} minValue={1} maxValue={maxCount} />
         </Box>
       </Box>
     </Box>

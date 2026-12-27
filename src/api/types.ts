@@ -59,11 +59,6 @@ export interface OptimizedProductModel {
   updatedAt: string;
   price: number;
   leftCount: number;
-  // Confirmed real field — ProductEntity.bonus / OptimizedProductEntity.bonus
-  // on the backend (added in this pass; admin sets it per-product, drives
-  // WalletService bonus crediting on checkout). Still optional/defensive
-  // since older cached responses or products with bonus=0 may omit/zero it.
-  bonus?: number;
 }
 
 export interface PaginatedResponse<T> {
@@ -89,8 +84,6 @@ export interface ProductModel {
   createdAt: string;
   updatedAt: string;
   price: number;
-  /** Bonus/loyalty points this product earns when purchased — see WalletService on the backend. 0/absent means no bonus. */
-  bonus?: number;
   /** Variants (size/color/flavor/...) the customer must pick from — empty/absent when the product has none. */
   smells?: ProductSmell[];
 }
@@ -113,7 +106,10 @@ export interface CartItem {
   productImage: string;
   count: number;
   discount: number;
+  /** 0 when it is taken for bonuses. */
   sum: number;
+  /** In bonuses for one piece, only when it is taken for bonuses: then it is a line of its own. */
+  bonusPrice?: number;
 }
 
 // Ported from lib/app/models/token_data.dart
@@ -215,6 +211,8 @@ export interface OrderDetailModel {
   /** Selected variant — both are persisted on the order line (order_product.ps_id / ps_title). */
   smellId?: number;
   smellTitle?: string;
+  /** In bonuses for one piece. The server refuses the order when the price is another now. */
+  bonusPrice?: number;
 }
 
 // Ported from OrderModel.toJson() in lib/app/models/order.dart — the exact
@@ -266,6 +264,8 @@ export type PaymentMethod = "ONLINE" | "ON_RECEIPT";
 export interface SavedOrder {
   id?: string;
   number: number;
+  /** 0 when everything is taken for bonuses: there is nothing to pay. */
+  sum: number;
 }
 
 export type OnlinePaymentState = "UNPAID" | "PROCESSING" | "FAILED" | "PAID" | "REFUNDED" | "CANCELLED";
@@ -442,7 +442,8 @@ export interface OrderLineItem {
   price: number;
   /** Relative storage path — wrap with storageImageUrl() before rendering, same as every other product image in this app. */
   image: string;
-  bonusPoints?: number;
+  /** In bonuses for one piece, only when it was taken for bonuses. */
+  bonusPrice?: number;
 }
 
 export interface OrderSummary {
@@ -512,6 +513,9 @@ export interface OrderDetail extends OrderSummary {
   /** ISO-8601 instant — format with formatUkrainianDateTime() from utils/date. */
   createdAt: string;
   bonusesEarned: number;
+  /** What the order gives when it is paid or done. */
+  bonusesExpected: number;
+  bonusesSpent: number;
   delivery: OrderDelivery;
   /** true = placed through this storefront's checkout ("Замовлення"), false
    * = an in-store sale linked to this client by phone ("Мої покупки" — see
@@ -549,16 +553,76 @@ export interface PagedOrders {
 }
 
 export interface BonusTransaction {
-  orderNumber: string;
-  /** ISO-8601 instant — format with formatUkrainianDateTime() from utils/date. */
-  date: string;
-  points: number;
-  type: string;
+  id: number;
+  type: "EARNED" | "SPENT" | "RETURNED" | "TAKEN_BACK" | "EXPIRED" | "MANUAL";
+  /** Negative when bonuses were taken. */
   amount: number;
+  orderNumber?: number;
+  comment?: string;
+  /** ISO-8601 instant — format with formatUkrainianDateTime() from utils/date. */
+  createdAt: string;
 }
 
 export interface WalletModel {
-  id: string;
-  userId: string;
   balance: number;
+  /** The nearest first. `until` is the last day, yyyy-MM-dd. */
+  expiring: { amount: number; until: string }[];
+}
+
+/** `coins` for every `spentSum` UAH, see bonuses/bonuses.ts. */
+export interface BonusInfo {
+  enabled: boolean;
+  spentSum: number;
+  coins: number;
+  /** Ids of products that give no bonuses. */
+  excluded: number[];
+}
+
+/** A product that can be taken for bonuses. */
+export interface BonusProduct {
+  id: number;
+  productId: number;
+  title: string;
+  subTitle: string;
+  image: string;
+  /** In bonuses. */
+  price: number;
+  available: number;
+  uahPrice: number;
+  /** yyyy-MM-dd */
+  bestBefore?: string;
+  isExpired: boolean;
+  smells: ProductSmell[];
+}
+
+/** Score of a product: the average of approved reviews, 5.0 and 0 when nobody has rated it. */
+export interface ProductRating {
+  productId: number;
+  rating: number;
+  total: number;
+}
+
+/** An approved review. `createdAt` is ISO-8601. */
+export interface Review {
+  id: number;
+  author: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+}
+
+/** One page of approved reviews, newest first, with the score of the product. */
+export interface ProductReviews {
+  rating: number;
+  total: number;
+  content: Review[];
+}
+
+export type ReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+/** What the customer wrote about the product, shown again when they edit it. */
+export interface MyReview {
+  rating: number;
+  text: string;
+  status: ReviewStatus;
 }

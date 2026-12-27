@@ -8,7 +8,7 @@ import type { CartItem } from "../api/types";
 // persists to SharedPreferences.
 const STORAGE_KEY = "Cart";
 
-type CartKey = Pick<CartItem, "productId" | "smell">;
+type CartKey = Pick<CartItem, "productId" | "smell" | "bonusPrice">;
 
 interface CartContextValue {
   items: CartItem[];
@@ -17,6 +17,7 @@ interface CartContextValue {
   /**
    * With a `smellId` (a number, or `null` for "no variant"): exact line match.
    * Without it (`undefined`): true if ANY variant of the product is in the cart.
+   * Only what is bought for money: the same product can also be taken for bonuses.
    */
   isInCart: (productId: number, smellId?: number | null) => boolean;
   addItem: (item: Omit<CartItem, "sum">) => void;
@@ -41,12 +42,16 @@ function readInitialItems(): CartItem[] {
   }
 }
 
-function calculateSum(price: number, discount: number, count: number): number {
-  return price * ((100 - discount) / 100) * count;
+function calculateSum(item: Omit<CartItem, "sum">, count: number): number {
+  return item.bonusPrice === undefined ? item.productPrice * ((100 - item.discount) / 100) * count : 0;
 }
 
 function sameLine(a: CartKey, b: CartKey): boolean {
-  return a.productId === b.productId && (a.smell?.id ?? null) === (b.smell?.id ?? null);
+  return (
+    a.productId === b.productId &&
+    (a.smell?.id ?? null) === (b.smell?.id ?? null) &&
+    (a.bonusPrice === undefined) === (b.bonusPrice === undefined)
+  );
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -68,10 +73,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       isInCart: (productId, smellId) =>
         items.some(
           (i) =>
-            i.productId === productId && (smellId === undefined || (i.smell?.id ?? null) === smellId),
+            i.bonusPrice === undefined && i.productId === productId && (smellId === undefined || (i.smell?.id ?? null) === smellId),
         ),
       addItem: (item) => {
-        const sum = calculateSum(item.productPrice, item.discount, item.count);
+        const sum = calculateSum(item, item.count);
         setItems((prev) => {
           const index = prev.findIndex((i) => sameLine(i, item));
           if (index === -1) return [...prev, { ...item, sum }];
@@ -86,7 +91,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       changeCount: (item, count) => {
         setItems((prev) =>
           prev.map((i) =>
-            sameLine(i, item) ? { ...i, count, sum: calculateSum(i.productPrice, i.discount, count) } : i,
+            sameLine(i, item) ? { ...i, count, sum: calculateSum(i, count) } : i,
           ),
         );
       },
@@ -110,5 +115,5 @@ export function useCart(): CartContextValue {
 
 /** Stable React key for a cart line. */
 export function cartItemKey(item: CartKey): string {
-  return `${item.productId}:${item.smell?.id ?? "none"}`;
+  return `${item.productId}:${item.smell?.id ?? "none"}${item.bonusPrice === undefined ? "" : ":bonus"}`;
 }

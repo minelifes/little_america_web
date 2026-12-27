@@ -4,6 +4,7 @@ import Drawer from "@mui/material/Drawer";
 import MenuIcon from "../common/MenuIcon";
 import CloseIcon from "../common/CloseIcon";
 import MenuItem from "./MenuItem";
+import { useBonusesOn } from "../../api/hooks";
 import { ROUTES } from "../../routes";
 import { iconHoverSx } from "../../theme/interactions";
 
@@ -11,6 +12,7 @@ import { iconHoverSx } from "../../theme/interactions";
 // lib/resources/widgets/drawer_component.dart
 export default function HamburgerMenu() {
   const [open, setOpen] = useState(false);
+  const bonusesOn = useBonusesOn();
 
   return (
     <>
@@ -58,6 +60,7 @@ export default function HamburgerMenu() {
           <Box sx={{ display: "flex", flexDirection: "column" }}>
             <MenuItem text="Головна" route={ROUTES.home} onClick={() => setOpen(false)} />
             <MenuItem text="Товари" route={ROUTES.products} onClick={() => setOpen(false)} />
+            {bonusesOn && <MenuItem text="Товари за бонуси" route={ROUTES.bonuses} onClick={() => setOpen(false)} />}
             <MenuItem text="Про нас" route={ROUTES.aboutUs} onClick={() => setOpen(false)} />
             <MenuItem text="Контакти" route={ROUTES.contacts} onClick={() => setOpen(false)} />
           </Box>
