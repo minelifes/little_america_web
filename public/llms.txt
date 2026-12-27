@@ -11,6 +11,7 @@ Little America — це не документація чи API, а вітрин�
 - [Про нас](https://littleamerica.store/aboutUs): інформація про магазин, доставку та оплату.
 - [Контакти](https://littleamerica.store/contacts): адреса, контактні дані, карта.
 - [Політика конфіденційності](https://littleamerica.store/privacy): які дані збирають сайт і застосунок, як видалити акаунт.
+- [Видалення акаунта](https://littleamerica.store/delete-account): як видалити акаунт застосунку й сайту, які дані видаляються.
 - [Умови використання](https://littleamerica.store/terms): замовлення, оплата, доставка, повернення та обмін.
 
 ## Дані

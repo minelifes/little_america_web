@@ -17,6 +17,7 @@ const ProductsPage = lazy(() => import("./pages/ProductsPage"));
 const AboutUsPage = lazy(() => import("./pages/AboutUsPage"));
 const ContactsPage = lazy(() => import("./pages/ContactsPage"));
 const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const DeleteAccountPage = lazy(() => import("./pages/DeleteAccountPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
 const QrPage = lazy(() => import("./pages/QrPage"));
 const OrderPage = lazy(() => import("./pages/OrderPage"));
@@ -57,6 +58,7 @@ export default function App() {
           <Route path={ROUTES.aboutUs} element={<AboutUsPage />} />
           <Route path={ROUTES.contacts} element={<ContactsPage />} />
           <Route path={ROUTES.privacy} element={<PrivacyPage />} />
+          <Route path={ROUTES.deleteAccount} element={<DeleteAccountPage />} />
           <Route path={ROUTES.terms} element={<TermsPage />} />
           <Route path={ROUTES.qr} element={<QrPage />} />
           <Route path={ROUTES.order}element={<OrderPage />} />

@@ -1,3 +1,10 @@
+import {
+  DeletedData,
+  DeletionByEmail,
+  DeletionInApp,
+  DeletionOnSite,
+  KeptData,
+} from "../components/legal/AccountDeletion";
 import LegalPage, { EmailLink, PageLink, SellerDetails } from "../components/legal/LegalPage";
 import type { LegalSection } from "../components/legal/LegalPage";
 import { ROUTES } from "../routes";
@@ -199,22 +206,11 @@ const SECTIONS: LegalSection[] = [
     title: "Як видалити акаунт",
     body: (
       <>
-        <p>
-          <b>У застосунку Little America Store:</b> відкрийте «Профіль», потім «Особисті дані» та натисніть «Видалити
-          акаунт».
-        </p>
-        <p>
-          <b>На сайті:</b> увійдіть в акаунт, відкрийте «Налаштування» та натисніть «Видалити акаунт».
-        </p>
-        <p>
-          <b>Якщо не можете увійти:</b> напишіть на <EmailLink /> з пошти, вказаної в акаунті, і додайте номер телефону. Ми можемо
-          попросити підтвердити, що акаунт належить вам.
-        </p>
-        <p>
-          Ім’я, телефон, пошта, пароль, збережені адреси, обране, відгуки, купони, бонуси та зв’язок з Google або Apple
-          видаляються назавжди. Замовлення й чеки разом із даними доставки в них залишаються, доки їх потрібно зберігати для
-          обліку.
-        </p>
+        <DeletionInApp />
+        <DeletionOnSite />
+        <DeletionByEmail />
+        <DeletedData />
+        <KeptData />
       </>
     ),
   },

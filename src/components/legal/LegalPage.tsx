@@ -19,10 +19,12 @@ interface LegalPageProps {
   title: string;
   intro: ReactNode;
   sections: LegalSection[];
+  /** False for a short page. */
+  withContents?: boolean;
 }
 
-/** Shared look of /privacy and /terms: contents on top, then numbered sections. */
-export default function LegalPage({ title, intro, sections }: LegalPageProps) {
+/** Shared look of /privacy, /terms and /delete-account: contents on top, then numbered sections. */
+export default function LegalPage({ title, intro, sections, withContents = true }: LegalPageProps) {
   const { hash } = useLocation();
   // The page is loaded after the address, so the browser has nothing to jump to by itself.
   useEffect(() => {
@@ -60,16 +62,18 @@ export default function LegalPage({ title, intro, sections }: LegalPageProps) {
           <Box sx={{ fontSize: 13, color: colors.additionalTextColor }}>Діє з {LEGAL_DATE}</Box>
           {intro}
 
-          <Box component="nav" aria-label="Зміст" sx={{ mt: 3, p: 2.5, borderRadius: "16px", backgroundColor: "rgba(0,0,0,0.03)" }}>
-            <Box sx={{ fontWeight: 700 }}>Зміст</Box>
-            <Box component="ol" sx={{ m: 0, mt: 1, pl: 3 }}>
-              {sections.map((s) => (
-                <li key={s.id}>
-                  <a href={`#${s.id}`}>{s.title}</a>
-                </li>
-              ))}
+          {withContents && (
+            <Box component="nav" aria-label="Зміст" sx={{ mt: 3, p: 2.5, borderRadius: "16px", backgroundColor: "rgba(0,0,0,0.03)" }}>
+              <Box sx={{ fontWeight: 700 }}>Зміст</Box>
+              <Box component="ol" sx={{ m: 0, mt: 1, pl: 3 }}>
+                {sections.map((s) => (
+                  <li key={s.id}>
+                    <a href={`#${s.id}`}>{s.title}</a>
+                  </li>
+                ))}
+              </Box>
             </Box>
-          </Box>
+          )}
 
           {sections.map((s, i) => (
             // The header is fixed, so a jump from the contents has to stop below it.
