@@ -5,6 +5,7 @@ import PasswordField from "../common/PasswordField";
 import AuthDrawerLayout from "./AuthDrawerLayout";
 import AuthSubmitButton from "./AuthSubmitButton";
 import AuthLinkRow from "./AuthLinkRow";
+import SocialSignIn from "./SocialSignIn";
 import TurnstileWidget from "./TurnstileWidget";
 import { useAuth } from "../../auth/AuthContext";
 import { authUserApi } from "../../api/services";
@@ -173,6 +174,7 @@ export default function RegisterScreen() {
         onExpire={() => setCaptchaToken("")}
         attempt={attempt}
       />
+      <SocialSignIn verb="signup_with" />
     </AuthDrawerLayout>
   );
 }

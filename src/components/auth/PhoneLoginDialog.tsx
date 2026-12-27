@@ -6,6 +6,7 @@ import PasswordField from "../common/PasswordField";
 import AuthSubmitButton from "./AuthSubmitButton";
 import AuthCheckbox from "./AuthCheckbox";
 import TurnstileWidget from "./TurnstileWidget";
+import SocialSignIn from "./SocialSignIn";
 import CloseIcon from "../common/CloseIcon";
 import AuthLinkRow from "./AuthLinkRow";
 import { useAuth } from "../../auth/AuthContext";
@@ -300,6 +301,8 @@ export default function PhoneLoginDialog() {
             disabled={submitDisabled}
             loading={isSubmitting}
           />
+
+          <SocialSignIn verb="signin_with" />
         </Box>
       </Box>
     </Dialog>

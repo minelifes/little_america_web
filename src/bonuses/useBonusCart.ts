@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { useBonusBalance, useBonusInfo, useBonusProducts } from "../api/hooks";
 import { useCart } from "../cart/CartContext";
-import { bonusWord } from "./bonuses";
+import { bonusesForOrder, bonusWord } from "./bonuses";
 import type { CartItem } from "../api/types";
 
 /** What of the cart is taken for bonuses, and whether the client can still take it. */
@@ -18,6 +18,9 @@ export default function useBonusCart() {
   const balance = isLoggedIn ? wallet?.balance : undefined;
   /** Undefined until the balance is known. */
   const left = balance === undefined ? undefined : balance - spent;
+
+  /** What the client gets for this order when it is paid. */
+  const earned = bonusesForOrder(info, cart.items);
 
   // The store has changed the price since it was put into the cart.
   const { addItem } = cart;
@@ -63,5 +66,5 @@ export default function useBonusCart() {
     return item.count + Math.max(0, more);
   };
 
-  return { items, spent, balance, left, problem, problemOf, maxCount, takenOf };
+  return { items, spent, earned, balance, left, problem, problemOf, maxCount, takenOf };
 }

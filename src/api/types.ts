@@ -415,6 +415,37 @@ export interface UserProfile {
   middlename: string;
   email: string;
   phone: string;
+  /** False after signing in only with Google or Apple. */
+  hasPassword?: boolean;
+  /** What opens this account besides the password. A server before 27.12.2026 doesn't tell. */
+  linked?: SocialProvider[];
+}
+
+export type SocialProvider = "GOOGLE" | "APPLE";
+
+/** What Google or Apple gave to the page. Only the server can tell if the token is real. */
+export interface SocialAccount {
+  provider: SocialProvider;
+  token: string;
+  /** Only with Apple. */
+  nonce?: string;
+  name?: string;
+  lastName?: string;
+}
+
+/** What a new customer answered to SocialPhoneScreen. */
+export interface SocialAnswers {
+  name?: string;
+  lastName?: string;
+  phone?: string;
+  withoutPhone?: boolean;
+}
+
+/** A new customer as Google or Apple describe them. */
+export interface SocialDetails {
+  name: string;
+  lastName: string;
+  email: string;
 }
 
 export interface UpdateProfileRequest {

@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import { BonusAmount } from "../account/BonusPill";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import { useNavigate } from "react-router-dom";
+import { EarnedBadge } from "../common/EarnedBonuses";
 import NetworkImage from "../common/NetworkImage";
 import NumericStepper from "../common/NumericStepper";
 import CloseIcon from "../common/CloseIcon";
@@ -100,7 +101,8 @@ export default function CartStep({ onNext, error }: { onNext: () => void; error?
         {bonuses.items.map(line)}
       </Box>
 
-      <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 4 }}>
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1.5, mt: 4 }}>
+        {bonuses.earned > 0 && <EarnedBadge amount={bonuses.earned} />}
         <Box component="span" sx={{ fontSize: 18, fontWeight: 700 }}>
           Всього: {total.toFixed(0)} UAH{bonuses.spent > 0 && (
             <>

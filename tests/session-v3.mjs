@@ -127,6 +127,26 @@ test("a wrong password is not treated as an ended session", async () => {
   assert.equal(requests[0].mode, "browser");
 });
 
+test("signing in with Google needs no session, and linking sends the one of the customer", async () => {
+  const { authUserApi } = await import("../src/api/services.ts");
+  const account = { provider: "APPLE", token: "t", nonce: "n", name: "Анна" };
+  tokens.setUserToken({ token: "customer", expire: later() });
+  const details = { needsPhone: true, name: "Анна", lastName: "", email: "" };
+  let requests = server(({ data }) => JSON.parse(data).phone ? [200, { token: "new" }] : [202, details]);
+  assert.deepEqual(await authUserApi.social(account, {}), { details });
+  assert.deepEqual(await authUserApi.social(account, { phone: "+380501234567" }), { token: { token: "new" } });
+  assert.deepEqual(requests.map(r => r.token), ["", ""]);
+  assert.equal(requests[0].mode, "browser");
+  assert.equal(JSON.parse(requests[1].data).name, "Анна");
+
+  requests = server(() => [204, ""]);
+  await authUserApi.link(account);
+  await authUserApi.unlink("GOOGLE");
+  assert.deepEqual(requests.map(r => r.path), ["/api/v3/client-auth/link", "/api/v3/client-auth/unlink"]);
+  assert.ok(requests.every(r => r.token.endsWith("customer")));
+  assert.deepEqual(requests.map(r => JSON.parse(r.data)), [{ provider: "APPLE", token: "t", nonce: "n" }, { provider: "GOOGLE" }]);
+});
+
 test("error texts come from both server shapes, and server faults stay generic", () => {
   const error = (status, data) => new AxiosError("x", undefined, {}, null, { status, data });
   assert.equal(apiErrorText(error(429, { message: { ua: "Забагато" } }), "f"), "Забагато");

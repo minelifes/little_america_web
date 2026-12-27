@@ -43,6 +43,10 @@ import type {
   SearchFilters,
   UpdateProfileRequest,
   UserProfile,
+  SocialAccount,
+  SocialAnswers,
+  SocialDetails,
+  SocialProvider,
   UserTokenData,
   VerifyEmailCodeRequest,
   VerifyEmailCodeResponse,
@@ -420,9 +424,27 @@ export const authUserApi = {
     return data;
   },
 
+  /** Either a session, or 202: the customer is new and is asked for the phone, then the same account is sent again. */
+  social: async (
+    account: SocialAccount,
+    answers: SocialAnswers,
+  ): Promise<{ token: UserTokenData; details?: undefined } | { token?: undefined; details: SocialDetails }> => {
+    const { status, data } = await httpClient.post("/api/v3/client-auth/social", { ...account, ...answers });
+    return status === 202 ? { details: data } : { token: data };
+  },
+
+  /** Adds Google or Apple to the account of the signed-in customer. */
+  link: async ({ provider, token, nonce }: SocialAccount): Promise<void> => {
+    await httpClient.post("/api/v3/client-auth/link", { provider, token, nonce });
+  },
+
+  unlink: async (provider: SocialProvider): Promise<void> => {
+    await httpClient.post("/api/v3/client-auth/unlink", { provider });
+  },
+
   /**
-   * For good. An account that is also linked to Apple needs Apple's window to end that link, and only the app has it.
-   * `withoutApple` deletes the account anyway, as the app does where Apple can't be asked.
+   * For good. `withoutApple`: the app also ends the link at Apple's side with one more window of Apple, here the
+   * account is deleted without it, as the app does where Apple can't be asked.
    */
   deleteAccount: async (): Promise<void> => {
     await httpClient.post("/api/v3/client-auth/delete-account", { withoutApple: true });

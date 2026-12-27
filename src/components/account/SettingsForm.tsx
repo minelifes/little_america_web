@@ -4,6 +4,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import CheckIcon from "@mui/icons-material/Check";
 import FlatTextField from "../common/FlatTextField";
 import DeleteAccount from "./DeleteAccount";
+import LinkedAccounts from "./LinkedAccounts";
 import SettingsTextLink from "./SettingsTextLink";
 import { useAuth } from "../../auth/AuthContext";
 import { isPasswordValid } from "../../auth/validation";
@@ -171,67 +172,72 @@ export default function SettingsForm() {
         </Box>
       )}
 
-      <Box sx={{ mt: 5, fontSize: 18, fontWeight: 600, mb: 2 }}>Пароль</Box>
-      <Box sx={{ maxWidth: 420 }}>
-        {!isChangingPassword ? (
-          <>
-            <FlatTextField
-              placeholder="Пароль"
-              type="password"
-              value="**********"
-              disabled
-            />
-            {mode === "edit" && (
-              <Box sx={{ mt: 2 }}>
-                <SettingsTextLink
-                  text="ЗМІНИТИ ПАРОЛЬ"
-                  icon={<EditOutlinedIcon sx={{ fontSize: 15 }} />}
-                  onClick={() => setIsChangingPassword(true)}
+      {/* A customer of only Google or Apple has no password to change. */}
+      {profile?.hasPassword !== false && (
+        <>
+          <Box sx={{ mt: 5, fontSize: 18, fontWeight: 600, mb: 2 }}>Пароль</Box>
+          <Box sx={{ maxWidth: 420 }}>
+            {!isChangingPassword ? (
+              <>
+                <FlatTextField
+                  placeholder="Пароль"
+                  type="password"
+                  value="**********"
+                  disabled
                 />
+                {mode === "edit" && (
+                  <Box sx={{ mt: 2 }}>
+                    <SettingsTextLink
+                      text="ЗМІНИТИ ПАРОЛЬ"
+                      icon={<EditOutlinedIcon sx={{ fontSize: 15 }} />}
+                      onClick={() => setIsChangingPassword(true)}
+                    />
+                  </Box>
+                )}
+              </>
+            ) : (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <FlatTextField
+                  placeholder="Старий пароль"
+                  type="password"
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
+                />
+                <FlatTextField
+                  placeholder="Новий пароль"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+                <FlatTextField
+                  placeholder="Повторіть пароль"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+                {passwordError && (
+                  <Box sx={{ color: "#e53935", fontSize: 13 }} role="alert">
+                    {passwordError}
+                  </Box>
+                )}
+                <Box sx={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <SettingsTextLink
+                    text="СКАСУВАТИ"
+                    color="#e53935"
+                    onClick={cancelPasswordChange}
+                  />
+                  <SettingsTextLink
+                    text="ЗБЕРЕГТИ ПАРОЛЬ"
+                    icon={<EditOutlinedIcon sx={{ fontSize: 15 }} />}
+                    onClick={handleSavePassword}
+                    disabled={changePassword.isPending}
+                  />
+                </Box>
               </Box>
             )}
-          </>
-        ) : (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <FlatTextField
-              placeholder="Старий пароль"
-              type="password"
-              value={oldPassword}
-              onChange={(e) => setOldPassword(e.target.value)}
-            />
-            <FlatTextField
-              placeholder="Новий пароль"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-            <FlatTextField
-              placeholder="Повторіть пароль"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-            {passwordError && (
-              <Box sx={{ color: "#e53935", fontSize: 13 }} role="alert">
-                {passwordError}
-              </Box>
-            )}
-            <Box sx={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <SettingsTextLink
-                text="СКАСУВАТИ"
-                color="#e53935"
-                onClick={cancelPasswordChange}
-              />
-              <SettingsTextLink
-                text="ЗБЕРЕГТИ ПАРОЛЬ"
-                icon={<EditOutlinedIcon sx={{ fontSize: 15 }} />}
-                onClick={handleSavePassword}
-                disabled={changePassword.isPending}
-              />
-            </Box>
           </Box>
-        )}
-      </Box>
+        </>
+      )}
 
       <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 6 }}>
         {mode === "view" ? (
@@ -268,6 +274,8 @@ export default function SettingsForm() {
           />
         )}
       </Box>
+
+      <LinkedAccounts />
 
       <Box sx={{ mt: 6, pt: 3, borderTop: "1px solid rgba(0,0,0,0.08)" }}>
         <DeleteAccount />

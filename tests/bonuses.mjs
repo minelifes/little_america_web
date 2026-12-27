@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bonusesFor, bonusWord, dayText, monthsText } from "../src/bonuses/bonuses.ts";
+import { bonusesFor, bonusesForOrder, bonusWord, dayText, monthsText } from "../src/bonuses/bonuses.ts";
 
 const info = { enabled: true, spentSum: 100, coins: 1, excluded: [7] };
 
@@ -10,6 +10,17 @@ test("bonuses are rounded down", () => {
   assert.equal(bonusesFor(info, 1, 299.99), 2);
   assert.equal(bonusesFor({ ...info, coins: 5 }, 1, 150), 7);
   assert.equal(bonusesFor({ ...info, spentSum: 1, coins: 1 }, 1, 0.1 + 0.2 + 0.7), 1);
+});
+
+test("an order is counted from its whole sum", () => {
+  const line = (productId, sum, bonusPrice) => ({ productId, sum, bonusPrice });
+  assert.equal(bonusesForOrder(info, [line(1, 60), line(2, 60)]), 1);
+  assert.equal(bonusesForOrder(info, [line(1, 490), line(3, 0, 20)]), 4);
+  assert.equal(bonusesForOrder(info, [line(1, 500), line(7, 500)], 100), 4);
+  assert.equal(bonusesForOrder(info, [line(7, 500)]), 0);
+  assert.equal(bonusesForOrder(info, []), 0);
+  assert.equal(bonusesForOrder({ ...info, enabled: false }, [line(1, 500)]), 0);
+  assert.equal(bonusesForOrder(undefined, [line(1, 500)]), 0);
 });
 
 test("no bonuses", () => {

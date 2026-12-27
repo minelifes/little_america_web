@@ -6,6 +6,7 @@ import RegisterVerifyScreen from "./RegisterVerifyScreen";
 import ForgotEmailScreen from "./ForgotEmailScreen";
 import ForgotCodeScreen from "./ForgotCodeScreen";
 import ForgotNewPasswordScreen from "./ForgotNewPasswordScreen";
+import SocialPhoneScreen from "./SocialPhoneScreen";
 import AccountScreen from "./AccountScreen";
 
 // NOT ported from Dart — mirrors CartDrawer's MUI Drawer pattern (right-side
@@ -25,6 +26,7 @@ export default function AuthDrawer() {
   const screens = {
     register: <RegisterScreen />,
     registerVerify: <RegisterVerifyScreen />,
+    socialPhone: <SocialPhoneScreen />,
     forgotEmail: <ForgotEmailScreen />,
     forgotCode: <ForgotCodeScreen />,
     forgotNewPassword: <ForgotNewPasswordScreen />,

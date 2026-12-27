@@ -272,6 +272,18 @@ export const useChangePassword = () =>
     mutationFn: (request: ChangePasswordRequest) => authUserApi.changePassword(request),
   });
 
+const useSocialChange = <T>(change: (value: T) => Promise<void>) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["account", "profile"] }),
+  });
+};
+
+export const useLinkSocial = () => useSocialChange(authUserApi.link);
+
+export const useUnlinkSocial = () => useSocialChange(authUserApi.unlink);
+
 export const useDeleteAccount = () => useMutation({ mutationFn: authUserApi.deleteAccount });
 
 const loadRating = ratingBatcher(reviewApi.ratings);

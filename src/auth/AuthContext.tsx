@@ -9,7 +9,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { httpClient } from "../api/client";
 import { SESSION_ENDED, clearUserToken, hasValidUserToken, setUserToken } from "../api/auth";
-import type { UserTokenData } from "../api/types";
+import type { SocialAccount, SocialDetails, UserTokenData } from "../api/types";
 
 // NOT ported from Dart — no login/register/reset-password UI or bloc exists
 // anywhere in the Flutter source (see the "Account auth" block in
@@ -24,6 +24,7 @@ export type AuthScreen =
   | "loginPhone"
   | "register"
   | "registerVerify"
+  | "socialPhone"
   | "forgotEmail"
   | "forgotCode"
   | "forgotNewPassword"
@@ -87,6 +88,15 @@ interface AuthContextValue {
    * the same two screens to end up in userDisplay instead. */
   registerPhone: string;
   setRegisterPhone: (phone: string) => void;
+
+  /** A new customer of Google or Apple, who is asked for the phone in SocialPhoneScreen. */
+  social: SocialQuestion | null;
+  setSocial: (social: SocialQuestion | null) => void;
+}
+
+interface SocialQuestion {
+  account: SocialAccount;
+  details: SocialDetails;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -143,6 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [resetHash, setResetHash] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPhone, setRegisterPhone] = useState("");
+  const [social, setSocial] = useState<SocialQuestion | null>(null);
 
   useEffect(() => {
     const ended = () => {
@@ -209,6 +220,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRegisterEmail,
       registerPhone,
       setRegisterPhone,
+      social,
+      setSocial,
     }),
     [
       queries,
@@ -221,6 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetHash,
       registerEmail,
       registerPhone,
+      social,
       persistSession,
     ],
   );

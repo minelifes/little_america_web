@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import { BonusAmount } from "../account/BonusPill";
 import Drawer from "@mui/material/Drawer";
 import { useNavigate } from "react-router-dom";
+import { EarnedBadge } from "../common/EarnedBonuses";
 import CartIcon from "../common/CartIcon";
 import CloseIcon from "../common/CloseIcon";
 import NumericStepper from "../common/NumericStepper";
@@ -111,8 +112,9 @@ export default function CartDrawer() {
         <Box sx={{ flexShrink: 0 }}>
           <GradientLine padding="16px 24px" />
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 3 }}>
-            <Box component="span" sx={{ fontSize: 14, color: colors.additionalTextColor }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, fontSize: 14, color: colors.additionalTextColor }}>
               Усього
+              {bonuses.earned > 0 && <EarnedBadge amount={bonuses.earned} />}
             </Box>
             <Box component="span" sx={{ fontSize: 22, fontWeight: 700 }}>
               {total.toFixed(2)} ₴{bonuses.spent > 0 && (
