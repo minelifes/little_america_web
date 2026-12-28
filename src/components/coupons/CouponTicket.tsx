@@ -45,7 +45,16 @@ export function CouponValue({ discount, size }: { discount: CouponDiscount; size
 }
 
 /** Everything is sized from the ticket's own width (cqw). */
-export default function CouponTicket({ coupon, onClick }: { coupon: Coupon; onClick?: () => void }) {
+export default function CouponTicket({
+  coupon,
+  onClick,
+  label = "Показати купон",
+}: {
+  coupon: Coupon;
+  onClick?: () => void;
+  /** What a click does, for screen readers. */
+  label?: string;
+}) {
   const used = !!coupon.usedAt;
   const DateIcon = used ? CheckCircleOutlinedIcon : CalendarTodayOutlinedIcon;
   const UsesIcon = coupon.reusable ? RepeatIcon : ConfirmationNumberOutlinedIcon;
@@ -57,7 +66,7 @@ export default function CouponTicket({ coupon, onClick }: { coupon: Coupon; onCl
       <Box
         component={onClick ? "button" : "div"}
         type={onClick ? "button" : undefined}
-        aria-label={onClick ? `Показати купон ${coupon.code}` : undefined}
+        aria-label={onClick ? `${label} ${coupon.code}` : undefined}
         onClick={onClick}
         sx={{
           position: "relative",

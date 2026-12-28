@@ -8,6 +8,8 @@ import NumericStepper from "../common/NumericStepper";
 import CloseIcon from "../common/CloseIcon";
 import ToProductButton from "../common/ToProductButton";
 import BonusDivider from "../cart/BonusDivider";
+import CartCoupons from "../coupons/CartCoupons";
+import { moneyText } from "../../coupons/coupon";
 import useBonusCart from "../../bonuses/useBonusCart";
 import { cartItemKey, useCart } from "../../cart/CartContext";
 import { colors } from "../../theme/theme";
@@ -24,7 +26,7 @@ import type { CartItem } from "../../api/types";
 export default function CartStep({ onNext, error }: { onNext: () => void; error?: string | null }) {
   const cart = useCart();
   const navigate = useNavigate();
-  const total = cart.items.reduce((sum, i) => sum + i.sum, 0);
+  const total = cart.subtotal - cart.discount;
 
   const bonuses = useBonusCart();
 
@@ -101,10 +103,14 @@ export default function CartStep({ onNext, error }: { onNext: () => void; error?
         {bonuses.items.map(line)}
       </Box>
 
-      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1.5, mt: 4 }}>
+      <Box sx={{ mt: 4, ml: "auto", maxWidth: 380 }}>
+        <CartCoupons />
+      </Box>
+
+      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1.5, mt: 3 }}>
         {bonuses.earned > 0 && <EarnedBadge amount={bonuses.earned} />}
         <Box component="span" sx={{ fontSize: 18, fontWeight: 700 }}>
-          Всього: {total.toFixed(0)} UAH{bonuses.spent > 0 && (
+          Всього: {moneyText(total)} UAH{bonuses.spent > 0 && (
             <>
               {" + "}
               <BonusAmount points={bonuses.spent} />

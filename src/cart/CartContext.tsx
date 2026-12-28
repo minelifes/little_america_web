@@ -1,8 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { CartItem } from "../api/types";
+import { useAuth } from "../auth/AuthContext";
+import { countCoupons, type CountedCoupon } from "../coupons/coupon";
+import type { CartItem, Coupon } from "../api/types";
 
 // Ported from lib/app/bloc/cart_bloc.dart + lib/app/models/cart.dart /
-// cart_item.dart, trimmed down: no promocode/global-discount/order flow yet.
+// cart_item.dart, trimmed down: no order flow.
 // Item identity is productId + smell (variant) id, same as the Flutter
 // CartItem's ==/hashCode. Persisted to localStorage the same way CartModel
 // persists to SharedPreferences.
@@ -24,6 +26,14 @@ interface CartContextValue {
   removeItem: (item: CartKey) => void;
   changeCount: (item: CartKey, count: number) => void;
   clear: () => void;
+  /** What is bought for money, before the coupons. */
+  subtotal: number;
+  /** In the order they were added. Only for a signed-in client, gone after a reload. */
+  coupons: CountedCoupon[];
+  /** What all the coupons take off. */
+  discount: number;
+  addCoupon: (coupon: Coupon) => void;
+  removeCoupon: (code: string) => void;
   /** Cart drawer open state — lives here (rather than local Header state) so any CartButton instance can toggle the single drawer rendered in Header. */
   isOpen: boolean;
   open: () => void;
@@ -57,6 +67,16 @@ function sameLine(a: CartKey, b: CartKey): boolean {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(readInitialItems);
   const [isOpen, setIsOpen] = useState(false);
+  const [added, setAdded] = useState<Coupon[]>([]);
+  const { isLoggedIn } = useAuth();
+
+  // Coupons of one client are not for the next one.
+  useEffect(() => {
+    if (!isLoggedIn) setAdded([]);
+  }, [isLoggedIn]);
+
+  const subtotal = items.reduce((sum, i) => sum + i.sum, 0);
+  const coupons = useMemo(() => (isLoggedIn ? countCoupons(added, subtotal) : []), [added, subtotal, isLoggedIn]);
 
   useEffect(() => {
     try {
@@ -95,13 +115,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
           ),
         );
       },
-      clear: () => setItems([]),
+      clear: () => {
+        setItems([]);
+        setAdded([]);
+      },
+      subtotal,
+      coupons,
+      discount: Math.round(coupons.reduce((sum, c) => sum + c.discount, 0) * 100) / 100,
+      addCoupon: (coupon) => setAdded((prev) => [...prev.filter((c) => c.code !== coupon.code), coupon]),
+      removeCoupon: (code) => setAdded((prev) => prev.filter((c) => c.code !== code)),
       isOpen,
       open: () => setIsOpen(true),
       close: () => setIsOpen(false),
       toggle: () => setIsOpen((v) => !v),
     }),
-    [items, isOpen],
+    [items, isOpen, subtotal, coupons],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

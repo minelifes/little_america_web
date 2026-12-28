@@ -92,6 +92,16 @@ test("the receipt shows how the order was paid", () => {
   }
 });
 
+test("a discount of the store and several coupons", () => {
+  const discount = { discountType: "AMOUNT", discountValue: 129.98, discount: 129.98 };
+  const store = lines({ coupon: { code: "", ...discount } });
+  assert.ok(store.includes("Знижка|-129.98 грн"));
+  assert.doesNotMatch(store.join("\n"), /Купон/);
+  const several = lines({ coupon: { code: "LA100, LOVE10, BIRTHDAY2026, SUMMER", ...discount } });
+  assert.ok(several.some((l) => l.startsWith("Купон LA100, LOVE10")));
+  assert.ok(several.every((l) => l.length <= 33));
+});
+
 test("a sale without a coupon and a fiscal receipt", () => {
   const all = lines({ coupon: undefined, fiscal: undefined, createdAt: undefined, taxNumber: undefined });
   assert.equal(all.at(-1), "Не є фіскальним чеком");

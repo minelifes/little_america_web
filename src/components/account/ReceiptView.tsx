@@ -15,7 +15,7 @@ import { ROUTES } from "../../routes";
 import { storageImageUrl } from "../../api/constants";
 import { orderApi } from "../../api/services";
 import { colors } from "../../theme/theme";
-import { discountText } from "../../coupons/coupon";
+import { orderCouponText } from "../../coupons/coupon";
 import { formatUkrainianDateTime } from "../../utils/date";
 import type { OrderDetail } from "../../api/types";
 
@@ -170,7 +170,7 @@ export default function ReceiptView({ order, metaExtra }: ReceiptViewProps) {
         {order.coupon && (
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mb: 2 }}>
             <Box component="span" sx={{ fontSize: 13, color: colors.additionalTextColor }}>
-              Купон {order.coupon.code} ({discountText(order.coupon)}):
+              {orderCouponText(order.coupon)}:
             </Box>
             <Box component="span" sx={{ fontSize: 13, color: RECEIPT_ACCENT_PINK, whiteSpace: "nowrap" }}>
               −{order.coupon.discount.toFixed(2)} UAH

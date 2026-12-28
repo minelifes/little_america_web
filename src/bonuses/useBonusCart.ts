@@ -20,7 +20,7 @@ export default function useBonusCart() {
   const left = balance === undefined ? undefined : balance - spent;
 
   /** What the client gets for this order when it is paid. */
-  const earned = bonusesForOrder(info, cart.items);
+  const earned = bonusesForOrder(info, cart.items, cart.discount);
 
   // The store has changed the price since it was put into the cart.
   const { addItem } = cart;

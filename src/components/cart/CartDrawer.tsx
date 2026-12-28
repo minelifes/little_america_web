@@ -9,6 +9,7 @@ import NumericStepper from "../common/NumericStepper";
 import NetworkImage from "../common/NetworkImage";
 import GradientLine from "../common/GradientLine";
 import BonusDivider from "./BonusDivider";
+import CartCoupons from "../coupons/CartCoupons";
 import useBonusCart from "../../bonuses/useBonusCart";
 import { cartItemKey, useCart } from "../../cart/CartContext";
 import { colors } from "../../theme/theme";
@@ -24,7 +25,7 @@ import type { CartItem } from "../../api/types";
 export default function CartDrawer() {
   const cart = useCart();
   const navigate = useNavigate();
-  const total = cart.items.reduce((sum, i) => sum + i.sum, 0);
+  const total = cart.subtotal - cart.discount;
 
   const bonuses = useBonusCart();
 
@@ -104,6 +105,9 @@ export default function CartDrawer() {
             {cart.items.filter((i) => i.bonusPrice === undefined).map(line)}
             {bonuses.items.length > 0 && <BonusDivider left={bonuses.left} />}
             {bonuses.items.map(line)}
+            <Box sx={{ py: 2 }}>
+              <CartCoupons />
+            </Box>
           </>
         )}
       </Box>

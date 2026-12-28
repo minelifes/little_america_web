@@ -136,7 +136,8 @@ export function layOutReceipt(receipt: Receipt) {
   rule();
   const { coupon, payment, fiscal } = receipt;
   if (coupon) {
-    left(`Купон ${coupon.code}`);
+    // A discount of the store has no code.
+    if (coupon.code) left(`Купон ${coupon.code}`);
     if (coupon.discountType === "PERCENT") {
       row(`Знижка ${coupon.discountValue}%`, `-${coupon.discount.toFixed(2)} грн`);
     } else {

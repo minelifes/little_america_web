@@ -97,6 +97,11 @@ export default function SearchResultsDropdown({ query, onNavigate, fullHeight = 
               >
                 {item.title}
               </Box>
+              {(item.foundCode || item.foundBarcode) && (
+                <Box sx={{ mt: "4px", fontSize: 12, fontWeight: 700, overflowWrap: "anywhere" }}>
+                  {item.foundCode ? `Код: ${item.foundCode}` : `Штрихкод: ${item.foundBarcode}`}
+                </Box>
+              )}
               {item.subTitle && (
                 <Box
                   sx={{

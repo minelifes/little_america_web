@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { couponDiscount, couponFits, discountText } from "../src/coupons/coupon.ts";
+import { countCoupons, couponDiscount, couponFits, discountText, orderCouponText } from "../src/coupons/coupon.ts";
 import { code128 } from "../src/coupons/code128.ts";
 
 const amount = { discountType: "AMOUNT", discountValue: 100 };
@@ -14,6 +14,24 @@ test("a coupon takes off its percent or sum, but never everything", () => {
   assert.equal(couponFits(percent, 1), true);
   assert.equal(discountText(percent), "12,5%");
   assert.equal(discountText(amount), "100 грн");
+});
+
+test("several coupons count one after another", () => {
+  const coupon = (code, discountType, discountValue) => ({ code, discountType, discountValue });
+  const sums = (coupons, subtotal) => countCoupons(coupons, subtotal).map((c) => [c.coupon.code, c.discount]);
+  const [a, b, c] = [coupon("LA100", "AMOUNT", 100), coupon("LOVE10", "PERCENT", 10), coupon("MINUS50", "AMOUNT", 50)];
+  assert.deepEqual(sums([a, b], 1000), [["LA100", 100], ["LOVE10", 90]]);
+  assert.deepEqual(sums([b, a], 1000), [["LOVE10", 100], ["LA100", 100]]);
+  assert.deepEqual(sums([b, b], 333.33), [["LOVE10", 33.33], ["LOVE10", 30]]);
+  // The cart became smaller: the ones that still fit stay.
+  assert.deepEqual(sums([a, c], 90), [["MINUS50", 50]]);
+  assert.deepEqual(sums([a, b], 0), []);
+});
+
+test("an order names its coupons, a discount of the store has no code", () => {
+  assert.equal(orderCouponText({ code: "LOVE10", ...percent }), "Купон LOVE10 (12,5%)");
+  assert.equal(orderCouponText({ code: "LA100, LOVE10", ...amount }), "Купони LA100, LOVE10");
+  assert.equal(orderCouponText({ code: "", ...amount }), "Знижка");
 });
 
 test("the barcode is Code 128 B", () => {

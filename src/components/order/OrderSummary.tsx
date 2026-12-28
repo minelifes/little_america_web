@@ -3,27 +3,24 @@ import { BonusAmount } from "../account/BonusPill";
 import NetworkImage from "../common/NetworkImage";
 import { colors } from "../../theme/theme";
 import { cartItemKey } from "../../cart/CartContext";
-import { couponDiscount, discountText } from "../../coupons/coupon";
-import type { CartItem, Coupon } from "../../api/types";
-
-// A percent often leaves kopecks, and the customer pays them.
-const money = (value: number) => value.toFixed(Math.abs(value - Math.round(value)) < 0.005 ? 0 : 2);
+import { discountText, moneyText, type CountedCoupon } from "../../coupons/coupon";
+import type { CartItem } from "../../api/types";
 
 interface OrderSummaryProps {
   items: CartItem[];
   subtotal: number;
   /** Only shown when >0 — see order/deliveryFee.ts for why this is a UI-only placeholder. */
   deliveryFee?: number;
-  coupon?: Coupon | null;
+  coupons?: CountedCoupon[];
   /** Paid online now, so the delivery is paid to the carrier later. */
   paidOnline?: boolean;
 }
 
 // Ported from OrderCartList (order_cart_list.dart) — the order-summary card
 // shown alongside the checkout wizard's steps 1-2.
-export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupon, paidOnline = false }: OrderSummaryProps) {
+export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupons = [], paidOnline = false }: OrderSummaryProps) {
   const bonuses = items.reduce((sum, i) => sum + (i.bonusPrice ?? 0) * i.count, 0);
-  const discount = coupon ? couponDiscount(coupon, subtotal) : 0;
+  const total = coupons.reduce((sum, c) => sum + c.discount, 0);
   return (
     <Box sx={{ borderRadius: "16px", backgroundColor: "rgba(0,0,0,0.03)", p: 3 }}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -57,16 +54,16 @@ export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupon,
 
       <Box sx={{ height: 1, backgroundColor: "rgba(0,0,0,0.08)", my: 3 }} />
 
-      {coupon && (
-        <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mb: 1 }}>
+      {coupons.map(({ coupon, discount }) => (
+        <Box key={coupon.code} sx={{ display: "flex", justifyContent: "space-between", gap: 2, mb: 1 }}>
           <Box component="span" sx={{ fontSize: 14, color: colors.additionalTextColor }}>
             Купон {coupon.code} ({discountText(coupon)}):
           </Box>
           <Box component="span" sx={{ fontSize: 14, whiteSpace: "nowrap" }}>
-            −{money(discount)} UAH
+            −{moneyText(discount)} UAH
           </Box>
         </Box>
-      )}
+      ))}
 
       {bonuses > 0 && (
         <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
@@ -95,7 +92,7 @@ export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupon,
           {paidOnline && subtotal > 0 ? "До сплати онлайн:" : "Всього:"}
         </Box>
         <Box component="span" sx={{ fontSize: 16, fontWeight: 700 }}>
-          {money(subtotal - discount + (paidOnline ? 0 : deliveryFee))} UAH
+          {moneyText(subtotal - total + (paidOnline ? 0 : deliveryFee))} UAH
         </Box>
       </Box>
     </Box>

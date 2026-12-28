@@ -27,8 +27,7 @@ import { addressChoice } from "../order/addresses";
 import { useAddresses, useProfile } from "../api/hooks";
 import { ROUTES } from "../routes";
 import { scrollToTop } from "../utils/scroll";
-import { couponDiscount, couponFits } from "../coupons/coupon";
-import type { Coupon, OrderRequest } from "../api/types";
+import type { OrderRequest } from "../api/types";
 
 const STEPS = ["КОШИК", "ОФОРМЛЕННЯ ДАННИХ", "ДОСТАВКА ТА ОПЛАТА"];
 
@@ -44,7 +43,6 @@ export default function OrderPage() {
   const [step, setStep] = useState(0);
   const [personal, setPersonal] = useState<PersonalData>(emptyPersonalData);
   const [delivery, setDelivery] = useState<DeliveryData>(emptyDeliveryData);
-  const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [payOrderId, setPayOrderId] = useState<string | null>(null);
@@ -52,10 +50,6 @@ export default function OrderPage() {
   const [note, setNote] = useState<string>();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const subtotal = cart.items.reduce((sum, i) => sum + i.sum, 0);
-  // The cart can be changed after the coupon was applied, and only a
-  // registered client can use one.
-  const activeCoupon = coupon && isLoggedIn && couponFits(coupon, subtotal) ? coupon : null;
   const deliveryFee = estimateDeliveryFee(delivery.methodId);
   const payment = paymentFor(delivery.methodId, delivery.paymentMethod);
   const nothingToPay = cart.items.every((i) => i.bonusPrice !== undefined);
@@ -125,7 +119,7 @@ export default function OrderPage() {
           smellTitle: i.smell?.title,
           isPresent: false,
           bonusPrice: i.bonusPrice,
-          // The coupon is for the whole order (`couponCode` below), so this is
+          // Coupons are for the whole order (`couponCodes` below), so this is
           // always 0, not the product's own sale discount (already baked
           // into `sum`/the item's displayed price).
           promoDiscount: 0,
@@ -158,11 +152,11 @@ export default function OrderPage() {
         globalDiscount: 0,
         deliveryMethod: method,
         desires: "",
-        couponCode: activeCoupon?.code,
+        couponCodes: cart.coupons.map((c) => c.coupon.code),
         paymentMethod: payment,
         contactRequested: delivery.contactRequested,
         ...(isLoggedIn ? addressChoice(delivery, addresses) : {}),
-        sum: subtotal - (activeCoupon ? couponDiscount(activeCoupon, subtotal) : 0),
+        sum: cart.subtotal - cart.discount,
       };
       const saved = await orderApi.save(request);
       queryClient.invalidateQueries({ queryKey: ["account"] });
@@ -261,9 +255,6 @@ export default function OrderPage() {
                     <OrderUserDataStep
                       value={personal}
                       onChange={setPersonal}
-                      subtotal={subtotal}
-                      coupon={activeCoupon}
-                      onCouponChange={setCoupon}
                       onNext={() => goToStep(2)}
                     />
                   )}
@@ -290,8 +281,8 @@ export default function OrderPage() {
                 <Box sx={{ flex: "1 1 320px" }}>
                   <OrderSummary
                     items={cart.items}
-                    subtotal={subtotal}
-                    coupon={activeCoupon}
+                    subtotal={cart.subtotal}
+                    coupons={cart.coupons}
                     deliveryFee={step === 2 ? deliveryFee : 0}
                     paidOnline={step === 2 && (nothingToPay || payment === "ONLINE")}
                   />

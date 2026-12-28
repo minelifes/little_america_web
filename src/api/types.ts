@@ -59,6 +59,9 @@ export interface OptimizedProductModel {
   updatedAt: string;
   price: number;
   leftCount: number;
+  /** The searched text, when the product was found by its code or barcode. Not in other lists. */
+  foundCode?: string;
+  foundBarcode?: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -222,8 +225,8 @@ export interface OrderRequest {
   client: ClientModel;
   globalDiscount: number;
   promocodeId?: string;
-  /** The server counts its discount itself. */
-  couponCode?: string;
+  /** In the order they were added. The server counts the discount itself. */
+  couponCodes?: string[];
   deliveryMethod: DeliveryMethod;
   desires: string;
   sum: number;
@@ -554,7 +557,7 @@ export interface OrderDetail extends OrderSummary {
    * delivery/TTN UI that doesn't apply to an in-store sale. */
   isOnline: boolean;
   payment: OrderPayment;
-  /** `discount` is what it took off this order, in UAH. */
+  /** `discount` is what the coupons took off this order together, in UAH. See orderCouponText(). */
   coupon?: CouponDiscount & { code: string; discount: number };
 }
 
