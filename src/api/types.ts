@@ -231,6 +231,8 @@ export interface OrderRequest {
   desires: string;
   sum: number;
   paymentMethod: PaymentMethod;
+  /** Numbers of gift certificates, in the order they were added. */
+  certificates?: string[];
   /** Shown to the staff next to the order, does not change its status. */
   contactRequested: boolean;
   /** The picked one of "Мої адреси". */
@@ -267,20 +269,70 @@ export type PaymentMethod = "ONLINE" | "ON_RECEIPT";
 export interface SavedOrder {
   id?: string;
   number: number;
-  /** 0 when everything is taken for bonuses: there is nothing to pay. */
   sum: number;
+  /** Without what certificates cover. 0 when there is nothing to pay. */
+  toPay: number;
 }
 
 export type OnlinePaymentState = "UNPAID" | "PROCESSING" | "FAILED" | "PAID" | "REFUNDED" | "CANCELLED";
 
 export interface OnlinePayment {
   orderId: string;
-  orderNumber: number;
+  /** A certificate has none. */
+  orderNumber?: number;
   state: OnlinePaymentState;
   sum: number;
   /** The bank's page, only in the answer to `paymentApi.pay`. */
   pageUrl?: string;
   failureReason?: string;
+  /** An older server does not send it. */
+  isPickup?: boolean;
+}
+
+/** What an order can be paid with. */
+export interface GiftCertificate {
+  number: string;
+  sum: number;
+}
+
+/** A ready text for a certificate or for its letter. */
+export interface CertificateGreeting {
+  id: number;
+  title: string;
+  text: string;
+}
+
+export interface CertificateSaleRequest {
+  sum: number;
+  greeting: string;
+  name: string;
+  lastname: string;
+  phone: string;
+  email: string;
+  recipientEmail: string;
+  letter: string;
+}
+
+/** `id` opens the certificate, so it is a secret of its buyer. */
+export interface CertificateSale {
+  id: string;
+  sum: number;
+  greeting?: string;
+  state: OnlinePaymentState;
+  email: string;
+  recipientEmail?: string;
+  /** Only after the payment. */
+  number?: string;
+  used: boolean;
+  /** The money was returned, nobody can use it. */
+  blocked: boolean;
+  usedAt?: string;
+  paidAt?: string;
+  /** To the person, or to the buyer when there is no person. */
+  sent: boolean;
+  sendsLeft: number;
+  /** Saved in somebody's account. */
+  hasAccount: boolean;
 }
 
 // ---- Account auth (login/register/reset-password) ----

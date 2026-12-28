@@ -6,6 +6,9 @@ import type {
   BonusTransaction,
   BrandModel,
   CategoryModel,
+  CertificateGreeting,
+  CertificateSale,
+  CertificateSaleRequest,
   ChangePasswordRequest,
   ChangePasswordResponse,
   CheckPhoneRequest,
@@ -14,6 +17,7 @@ import type {
   Coupon,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
+  GiftCertificate,
   LoginByPhoneRequest,
   LoginRequest,
   MyCoupons,
@@ -219,7 +223,8 @@ export const orderApi = {
   // POST /api/v2/order/web/save answers with the whole order.
   save: async (order: OrderRequest): Promise<SavedOrder> => {
     const { data } = await httpClient.post<SavedOrder>("/api/v2/order/web/save", order);
-    return { id: data.id, number: data.number, sum: data.sum };
+    // A server before certificates doesn't send toPay.
+    return { id: data.id, number: data.number, sum: data.sum, toPay: data.toPay ?? data.sum };
   },
 
   // NOT ported — My Orders list/detail. Confirmed real endpoints added to
@@ -462,6 +467,40 @@ export const couponApi = {
     const { data } = await httpClient.post<Coupon>("/api/v2/coupons/check", { code });
     return data;
   },
+};
+
+const sale = (id: string) => `/api/v2/gift/sales/${encodeURIComponent(id)}`;
+
+/** Gift certificates: buying them and paying with them. */
+export const certificateApi = {
+  greetings: async (): Promise<CertificateGreeting[]> =>
+    (await httpClient.get<CertificateGreeting[]>("/api/v2/gift/greetings")).data,
+
+  buy: async (request: CertificateSaleRequest): Promise<CertificateSale> =>
+    (await httpClient.post<CertificateSale>("/api/v2/gift/sales", request)).data,
+
+  get: async (id: string): Promise<CertificateSale> =>
+    (await httpClient.get<CertificateSale>(sale(id), { timeout: 20_000 })).data,
+
+  /** Asking twice is safe, the same as with orders. */
+  pay: async (id: string): Promise<OnlinePayment> =>
+    (await httpClient.post<OnlinePayment>(`${sale(id)}/pay`, undefined, { params: { from: "web" }, timeout: 45_000 })).data,
+
+  pdf: async (id: string): Promise<Blob> =>
+    (await httpClient.get<Blob>(`${sale(id)}/pdf`, { responseType: "blob", timeout: 30_000 })).data,
+
+  /** Without an email to the same person again. */
+  send: async (id: string, email: string): Promise<CertificateSale> =>
+    (await httpClient.post<CertificateSale>(`${sale(id)}/send`, { email: email || undefined }, { timeout: 45_000 })).data,
+
+  /** Saves what a guest bought in the account that is signed in now. */
+  claim: async (id: string): Promise<CertificateSale> => (await httpClient.post<CertificateSale>(`${sale(id)}/claim`)).data,
+
+  mine: async (): Promise<CertificateSale[]> => (await httpClient.get<CertificateSale[]>("/api/v2/gift/mine")).data,
+
+  /** Fails with the reason when an order can't be paid with it. The phone and email are of a guest. */
+  check: async (number: string, phone?: string, email?: string): Promise<GiftCertificate> =>
+    (await httpClient.post<GiftCertificate>("/api/v2/gift/check", { number, phone, email })).data,
 };
 
 // Only our server talks to the bank. The browser gets the address of its page.

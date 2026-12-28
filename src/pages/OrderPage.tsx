@@ -21,11 +21,13 @@ import { useCart } from "../cart/CartContext";
 import { orderApi } from "../api/services";
 import { apiErrorText, errorStatus } from "../api/errors";
 import { estimateDeliveryFee } from "../order/deliveryFee";
-import { CASH_ON_DELIVERY_NOTE, DELIVERY_METHODS, isCashOnDelivery, paymentFor, UKR_POST_ID } from "../order/deliveryMethods";
+import { CASH_ON_DELIVERY_NOTE, DELIVERY_METHODS, isCashOnDelivery, paymentFor, SELF_PICKUP_ID, UKR_POST_ID } from "../order/deliveryMethods";
 import { parsePhoneDigits, toE164 } from "../order/phone";
 import { addressChoice } from "../order/addresses";
 import { useAddresses, useProfile } from "../api/hooks";
 import { ROUTES } from "../routes";
+import { checkoutDraft, keepCheckoutDraft } from "../order/draft";
+import { stockFromError } from "../order/stock";
 import { scrollToTop } from "../utils/scroll";
 import type { OrderRequest } from "../api/types";
 
@@ -41,8 +43,8 @@ export default function OrderPage() {
   const cart = useCart();
   const { isLoggedIn } = useAuth();
   const [step, setStep] = useState(0);
-  const [personal, setPersonal] = useState<PersonalData>(emptyPersonalData);
-  const [delivery, setDelivery] = useState<DeliveryData>(emptyDeliveryData);
+  const [personal, setPersonal] = useState<PersonalData>(() => checkoutDraft()?.personal ?? emptyPersonalData);
+  const [delivery, setDelivery] = useState<DeliveryData>(() => checkoutDraft()?.delivery ?? emptyDeliveryData);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [payOrderId, setPayOrderId] = useState<string | null>(null);
@@ -52,7 +54,8 @@ export default function OrderPage() {
 
   const deliveryFee = estimateDeliveryFee(delivery.methodId);
   const payment = paymentFor(delivery.methodId, delivery.paymentMethod);
-  const nothingToPay = cart.items.every((i) => i.bonusPrice !== undefined);
+  // Taken for bonuses or covered by certificates.
+  const nothingToPay = cart.toPay <= 0;
   const cashOnDelivery = !nothingToPay && isCashOnDelivery(delivery.methodId, payment);
 
   const queryClient = useQueryClient();
@@ -82,6 +85,11 @@ export default function OrderPage() {
       return { ...d, addressId: mainAddress.id, methodId: mainAddress.deliveryService };
     });
   }, [isLoggedIn, mainAddress]);
+
+  // Without the last product the cart is empty and this page closes, but what was typed is still needed.
+  useEffect(() => {
+    keepCheckoutDraft(orderNumber ? null : { personal, delivery });
+  }, [personal, delivery, orderNumber]);
 
   if (payOrderId) {
     return <Navigate to={`${ROUTES.orderPayment}${payOrderId}`} replace state={{ payNow: true }} />;
@@ -153,6 +161,7 @@ export default function OrderPage() {
         deliveryMethod: method,
         desires: "",
         couponCodes: cart.coupons.map((c) => c.coupon.code),
+        certificates: cart.certificates.map((c) => c.number),
         paymentMethod: payment,
         contactRequested: delivery.contactRequested,
         ...(isLoggedIn ? addressChoice(delivery, addresses) : {}),
@@ -168,9 +177,19 @@ export default function OrderPage() {
         setNote("Ми зв’яжемося з вами, щоб відповісти на ваші питання.");
       }
       cart.clear();
-      if (payment === "ONLINE" && saved.id && saved.sum > 0) setPayOrderId(saved.id);
+      if (payment === "ONLINE" && saved.id && saved.toPay > 0) setPayOrderId(saved.id);
       setOrderNumber(String(saved.number));
     } catch (e) {
+      const stock = stockFromError(e);
+      if (stock) {
+        // Sold in the store or to somebody else meanwhile: the cart shows what is gone.
+        cart.setStock(stock);
+        queryClient.invalidateQueries({ queryKey: ["products"] });
+        queryClient.invalidateQueries({ queryKey: ["product"] });
+        queryClient.invalidateQueries({ queryKey: ["bonuses", "products"] });
+        goToStep(0);
+        return;
+      }
       setSubmitError(apiErrorText(e, "Не вдалося оформити замовлення. Спробуйте ще раз."));
       // Not enough bonuses, or somebody took the last product: the client has to change the cart.
       if (errorStatus(e) === 409 && cart.items.some((i) => i.bonusPrice !== undefined)) {
@@ -193,6 +212,7 @@ export default function OrderPage() {
           <OrderConfirmation
             orderNumber={orderNumber}
             decorativeImages={confirmationImages}
+            isPickup={delivery.methodId === SELF_PICKUP_ID}
             note={note}
           />
         ) : (
@@ -283,6 +303,7 @@ export default function OrderPage() {
                     items={cart.items}
                     subtotal={cart.subtotal}
                     coupons={cart.coupons}
+                    certificates={cart.certificates}
                     deliveryFee={step === 2 ? deliveryFee : 0}
                     paidOnline={step === 2 && (nothingToPay || payment === "ONLINE")}
                   />

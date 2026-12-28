@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
-import { addressApi, authUserApi, bonusApi, brandApi, categoryApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, reviewApi, walletApi, BONUS_HISTORY_PAGE } from "./services";
+import { addressApi, authUserApi, bonusApi, brandApi, categoryApi, certificateApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, reviewApi, walletApi, BONUS_HISTORY_PAGE } from "./services";
 import { hasValidUserToken } from "./auth";
 import { errorStatus } from "./errors";
 import { nextCheck } from "../order/payment";
@@ -187,6 +187,31 @@ export const useOnlinePayment = (orderId: string) =>
     retry: (count, error) => count < 2 && (errorStatus(error) ?? 500) >= 500,
     refetchInterval: ({ state }) =>
       state.data ? nextCheck(state.data.state, state.dataUpdateCount + state.errorUpdateCount) : false,
+  });
+
+/** Open to guests too: whoever has the id of the sale may see it. */
+export const useCertificateSale = (id: string) =>
+  useQuery({
+    queryKey: ["certificate", id],
+    queryFn: () => certificateApi.get(id),
+    enabled: !!id,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    retry: (count, error) => count < 2 && (errorStatus(error) ?? 500) >= 500,
+    refetchInterval: ({ state }) =>
+      state.data ? nextCheck(state.data.state, state.dataUpdateCount + state.errorUpdateCount) : false,
+  });
+
+/** Ready texts change rarely. Without them the client writes their own. */
+export const useCertificateGreetings = () =>
+  useQuery({ queryKey: ["certificates", "greetings"], queryFn: certificateApi.greetings, staleTime: 5 * 60 * 1000 });
+
+export const useMyCertificates = () =>
+  useQuery({
+    queryKey: ["account", "certificates"],
+    queryFn: certificateApi.mine,
+    enabled: hasValidUserToken(),
   });
 
 export const useMyCoupons = () =>

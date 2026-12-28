@@ -5,7 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import Header from "../layout/Header";
 import Footer from "../layout/Footer";
 import GradientLine from "../common/GradientLine";
-import { LEGAL_DATE, SELLER, STORE_ADDRESS, STORE_EMAIL, STORE_PHONE } from "../../legal/seller";
+import { LEGAL_DATE, SELLER, STORE_ADDRESS, STORE_EMAIL, STORE_HOURS, STORE_PHONE } from "../../legal/seller";
 import { colors } from "../../theme/theme";
 
 export interface LegalSection {
@@ -114,7 +114,7 @@ export function SellerDetails() {
       <li>
         Телефон (Viber, Telegram, WhatsApp): <a href={STORE_PHONE.href}>{STORE_PHONE.text}</a>
       </li>
-      <li>Графік: будні 10:00–20:00, вихідні 10:00–18:00</li>
+      <li>Графік: {STORE_HOURS}</li>
     </ul>
   );
 }

@@ -1,6 +1,7 @@
 import Box from "@mui/material/Box";
 import { useNavigate } from "react-router-dom";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import PickupInvitation from "./PickupInvitation";
 import { ROUTES } from "../../routes";
 import aboutBg from "../../assets/about/about_bg.webp";
 
@@ -8,12 +9,14 @@ interface OrderConfirmationProps {
   orderNumber: string;
   /** Product image URLs from the just-cleared cart, shown blurred/decorative in the background. */
   decorativeImages?: string[];
+  /** The client takes the order from the store. */
+  isPickup?: boolean;
   /** What the client should expect from us next. */
   note?: string;
 }
 
 // Ported from lib/resources/pages/order_page/widgets/succes_create_order.dart.
-export default function OrderConfirmation({ orderNumber, decorativeImages = [], note }: OrderConfirmationProps) {
+export default function OrderConfirmation({ orderNumber, decorativeImages = [], isPickup = false, note }: OrderConfirmationProps) {
   const navigate = useNavigate();
 
   return (
@@ -53,9 +56,14 @@ export default function OrderConfirmation({ orderNumber, decorativeImages = [], 
 
       <Box sx={{ position: "relative", textAlign: "center", py: 10, px: 3 }}>
         <Box sx={{ fontSize: 18, fontWeight: 700 }}>Замовлення №{orderNumber}</Box>
-        <Box sx={{ mt: 3, fontSize: 14, color: "rgba(0,0,0,0.54)", maxWidth: 480, mx: "auto" }}>
-          Дякуємо, що обираєте нас. Ваше замовлення успішно оформлене. Деталі замовлення дивіться по посиланню на
-          вашій пошті.
+        <Box sx={{ mt: 3, fontSize: 14, lineHeight: 1.6, color: "rgba(0,0,0,0.54)", maxWidth: 480, mx: "auto" }}>
+          {isPickup ? (
+            <>
+              Дякуємо за замовлення! <PickupInvitation />
+            </>
+          ) : (
+            "Дякуємо, що обираєте нас. Ваше замовлення успішно оформлене. Деталі замовлення дивіться по посиланню на вашій пошті."
+          )}
         </Box>
         {note && (
           <Box sx={{ mt: 2, fontSize: 14, fontWeight: 700, lineHeight: 1.6, maxWidth: 480, mx: "auto" }}>

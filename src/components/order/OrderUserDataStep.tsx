@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import CartCertificates from "../certificates/CartCertificates";
 import CartCoupons from "../coupons/CartCoupons";
 import FlatTextField from "../common/FlatTextField";
 import RequiredFieldsNote from "./RequiredFieldsNote";
@@ -88,8 +89,9 @@ export default function OrderUserDataStep({
         </Box>
       </Box>
 
-      <Box sx={{ mt: 4, maxWidth: 380 }}>
+      <Box sx={{ mt: 4, maxWidth: 380, display: "flex", flexDirection: "column", gap: 1 }}>
         <CartCoupons />
+        <CartCertificates />
       </Box>
 
       <Box sx={{ display: "flex", justifyContent: "flex-end", mt: 5 }}>

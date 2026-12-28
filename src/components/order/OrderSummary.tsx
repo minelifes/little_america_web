@@ -4,7 +4,8 @@ import NetworkImage from "../common/NetworkImage";
 import { colors } from "../../theme/theme";
 import { cartItemKey } from "../../cart/CartContext";
 import { discountText, moneyText, type CountedCoupon } from "../../coupons/coupon";
-import type { CartItem } from "../../api/types";
+import { coverWith } from "../../certificates/certificate";
+import type { CartItem, GiftCertificate } from "../../api/types";
 
 interface OrderSummaryProps {
   items: CartItem[];
@@ -12,15 +13,18 @@ interface OrderSummaryProps {
   /** Only shown when >0 — see order/deliveryFee.ts for why this is a UI-only placeholder. */
   deliveryFee?: number;
   coupons?: CountedCoupon[];
+  certificates?: GiftCertificate[];
   /** Paid online now, so the delivery is paid to the carrier later. */
   paidOnline?: boolean;
 }
 
 // Ported from OrderCartList (order_cart_list.dart) — the order-summary card
 // shown alongside the checkout wizard's steps 1-2.
-export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupons = [], paidOnline = false }: OrderSummaryProps) {
+export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupons = [], certificates = [], paidOnline = false }: OrderSummaryProps) {
   const bonuses = items.reduce((sum, i) => sum + (i.bonusPrice ?? 0) * i.count, 0);
   const total = coupons.reduce((sum, c) => sum + c.discount, 0);
+  const { covered, toPay, extra } = coverWith(certificates, subtotal - total);
+  const used = certificates.filter((c) => !extra.includes(c.number));
   return (
     <Box sx={{ borderRadius: "16px", backgroundColor: "rgba(0,0,0,0.03)", p: 3 }}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -65,6 +69,17 @@ export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupons
         </Box>
       ))}
 
+      {used.length > 0 && (
+        <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, mb: 1 }}>
+          <Box component="span" sx={{ minWidth: 0, fontSize: 14, color: colors.additionalTextColor, overflowWrap: "anywhere" }}>
+            {used.length > 1 ? "Сертифікати" : "Сертифікат"} {used.map((c) => c.number).join(", ")}:
+          </Box>
+          <Box component="span" sx={{ fontSize: 14, whiteSpace: "nowrap" }}>
+            −{moneyText(covered)} UAH
+          </Box>
+        </Box>
+      )}
+
       {bonuses > 0 && (
         <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
           <Box component="span" sx={{ fontSize: 14, color: colors.additionalTextColor }}>
@@ -89,10 +104,10 @@ export default function OrderSummary({ items, subtotal, deliveryFee = 0, coupons
 
       <Box sx={{ display: "flex", justifyContent: "space-between" }}>
         <Box component="span" sx={{ fontSize: 15, fontWeight: 700 }}>
-          {paidOnline && subtotal > 0 ? "До сплати онлайн:" : "Всього:"}
+          {paidOnline && toPay > 0 ? "До сплати онлайн:" : certificates.length > 0 ? "До сплати:" : "Всього:"}
         </Box>
         <Box component="span" sx={{ fontSize: 16, fontWeight: 700 }}>
-          {moneyText(subtotal - total + (paidOnline ? 0 : deliveryFee))} UAH
+          {moneyText(toPay + (paidOnline ? 0 : deliveryFee))} UAH
         </Box>
       </Box>
     </Box>

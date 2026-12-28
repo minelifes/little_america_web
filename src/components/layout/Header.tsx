@@ -16,7 +16,7 @@ export default function Header() {
   const bonusesOn = useBonusesOn();
   return (
     <Box sx={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 1100 }}>
-      {width < (bonusesOn ? 970 : 870) ? <HeaderMobile /> : <HeaderDesktop />}
+      {width < (bonusesOn ? 1160 : 1060) ? <HeaderMobile /> : <HeaderDesktop />}
       <CartDrawer />
       <AuthDrawer />
     </Box>

@@ -22,6 +22,10 @@ export const ROUTES = {
   qr: "/qr",
   // What clients can take for bonuses. The reminder email of the server links here.
   bonuses: "/bonuses",
+  // Selling gift certificates.
+  certificates: "/certificates",
+  // The paid one. The bank returns the customer here, so the server builds this address too.
+  certificate: "/certificates/",
   order: "/order",
   // The bank returns the customer here, so the server builds this address too.
   orderPayment: "/order/payment/",
@@ -34,6 +38,7 @@ export const ROUTES = {
   // as "Замовлення" above (order detail doesn't care about origin).
   accountPurchases: "/account/purchases",
   accountCoupons: "/account/coupons",
+  accountCertificates: "/account/certificates",
   accountAddresses: "/account/addresses",
   accountBonuses: "/account/bonuses",
 } as const;

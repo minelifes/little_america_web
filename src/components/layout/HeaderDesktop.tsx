@@ -105,6 +105,7 @@ export default function HeaderDesktop() {
               <MenuItem text="Головна" route={ROUTES.home} />
               <MenuItem text="Товари" route={ROUTES.products} />
               {bonusesOn && <MenuItem text="Бонуси" route={ROUTES.bonuses} />}
+              <MenuItem text="Сертифікати" route={ROUTES.certificates} />
               <MenuItem text="Про нас" route={ROUTES.aboutUs} />
               <MenuItem text="Контакти" route={ROUTES.contacts} />
             </Box>

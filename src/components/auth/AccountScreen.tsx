@@ -4,6 +4,7 @@ import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlin
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
+import CardGiftcardIcon from "@mui/icons-material/CardGiftcard";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -139,6 +140,14 @@ export default function AccountScreen() {
             onClick={() => {
               auth.close();
               navigate(ROUTES.accountCoupons);
+            }}
+          />
+          <AccountMenuRow
+            icon={<CardGiftcardIcon sx={{ fontSize: 22 }} />}
+            label="Мої сертифікати"
+            onClick={() => {
+              auth.close();
+              navigate(ROUTES.accountCertificates);
             }}
           />
           <AccountMenuRow

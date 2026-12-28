@@ -99,13 +99,24 @@ export const CashIcon = () => (
   </Line>
 );
 
-export const ParcelBadge = () => (
+const Badge = ({ children }: { children: ReactNode }) => (
   <Box sx={{ width: 44, height: 40, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "14px", backgroundColor: rose.tile }}>
-    <Line size={26}>
-      <path d="m12 2.5 8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2L12 2.5Z" />
-      <path d="m3.5 7.2 8.5 4.7 8.5-4.7M12 11.9v9.6M7.7 4.9l8.5 4.7" />
-    </Line>
+    <Line size={26}>{children}</Line>
   </Box>
+);
+
+export const ParcelBadge = () => (
+  <Badge>
+    <path d="m12 2.5 8.5 4.7v9.6L12 21.5l-8.5-4.7V7.2L12 2.5Z" />
+    <path d="m3.5 7.2 8.5 4.7 8.5-4.7M12 11.9v9.6M7.7 4.9l8.5 4.7" />
+  </Badge>
+);
+
+export const StoreBadge = () => (
+  <Badge>
+    <path d="M4.5 11.5V20h15v-8.5M9.5 20v-5h5v5" />
+    <path d="M4.5 4h15l2 5a2.4 2.4 0 0 1-4.75 0 2.4 2.4 0 0 1-4.75 0 2.4 2.4 0 0 1-4.75 0A2.4 2.4 0 0 1 2.5 9l2-5Z" />
+  </Badge>
 );
 
 const logos = [

@@ -8,6 +8,7 @@ import NumericStepper from "../common/NumericStepper";
 import CloseIcon from "../common/CloseIcon";
 import ToProductButton from "../common/ToProductButton";
 import BonusDivider from "../cart/BonusDivider";
+import CartCertificates from "../certificates/CartCertificates";
 import CartCoupons from "../coupons/CartCoupons";
 import { moneyText } from "../../coupons/coupon";
 import useBonusCart from "../../bonuses/useBonusCart";
@@ -26,7 +27,6 @@ import type { CartItem } from "../../api/types";
 export default function CartStep({ onNext, error }: { onNext: () => void; error?: string | null }) {
   const cart = useCart();
   const navigate = useNavigate();
-  const total = cart.subtotal - cart.discount;
 
   const bonuses = useBonusCart();
 
@@ -40,6 +40,8 @@ export default function CartStep({ onNext, error }: { onNext: () => void; error?
         p: 2,
         borderRadius: "16px",
         backgroundColor: "rgba(0,0,0,0.03)",
+        // Always there, so that the card keeps its size.
+        border: `1px solid ${bonuses.problemOf(item) ? "#e53935" : "transparent"}`,
         flexWrap: "wrap",
       }}
     >
@@ -97,20 +99,31 @@ export default function CartStep({ onNext, error }: { onNext: () => void; error?
         МІЙ КОШИК
       </Box>
 
+      {bonuses.outOfStock && (
+        <Box
+          role="alert"
+          sx={{ mb: 3, p: 2, borderRadius: "16px", border: "1px solid #e53935", color: "#e53935", fontSize: 14, textAlign: "center" }}
+        >
+          Поки ви оформлювали замовлення, частину товарів розкупили. Приберіть їх або зменште кількість.
+          Ваші дані збережено, вводити їх ще раз не потрібно.
+        </Box>
+      )}
+
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {cart.items.filter((i) => i.bonusPrice === undefined).map(line)}
         {bonuses.items.length > 0 && <BonusDivider left={bonuses.left} />}
         {bonuses.items.map(line)}
       </Box>
 
-      <Box sx={{ mt: 4, ml: "auto", maxWidth: 380 }}>
+      <Box sx={{ mt: 4, ml: "auto", maxWidth: 380, display: "flex", flexDirection: "column", gap: 1 }}>
         <CartCoupons />
+        <CartCertificates />
       </Box>
 
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1.5, mt: 3 }}>
         {bonuses.earned > 0 && <EarnedBadge amount={bonuses.earned} />}
         <Box component="span" sx={{ fontSize: 18, fontWeight: 700 }}>
-          Всього: {moneyText(total)} UAH{bonuses.spent > 0 && (
+          {cart.certificates.length > 0 ? "До сплати" : "Всього"}: {moneyText(cart.toPay)} UAH{bonuses.spent > 0 && (
             <>
               {" + "}
               <BonusAmount points={bonuses.spent} />

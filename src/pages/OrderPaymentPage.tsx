@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import ToProductButton from "../components/common/ToProductButton";
+import PickupInvitation from "../components/order/PickupInvitation";
 import WaitingDots from "../components/order/WaitingDots";
 import { apiErrorText, errorStatus } from "../api/errors";
 import { useOnlinePayment } from "../api/hooks";
@@ -132,6 +133,11 @@ export default function OrderPaymentPage() {
                 <WaitingDots text={waiting} color={PAYMENT_STATES[payment.state].color} />
               )}
               <Box sx={{ mt: 2, fontSize: 14, lineHeight: 1.6, color: "rgba(0,0,0,0.6)" }}>{details(payment)}</Box>
+              {payment.state === "PAID" && payment.isPickup && (
+                <Box sx={{ mt: 2, fontSize: 14, fontWeight: 700, lineHeight: 1.6 }}>
+                  <PickupInvitation />
+                </Box>
+              )}
             </>
           )}
           {!payment && error && (

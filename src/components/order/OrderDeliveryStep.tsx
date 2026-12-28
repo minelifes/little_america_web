@@ -5,7 +5,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import type { SelectChangeEvent } from "@mui/material/Select";
 import FlatTextField from "../common/FlatTextField";
-import PaymentOption, { CardIcon, CashIcon, ParcelBadge, PaymentLogos } from "./PaymentOption";
+import PaymentOption, { CardIcon, CashIcon, ParcelBadge, PaymentLogos, StoreBadge } from "./PaymentOption";
 import RequiredFieldsNote from "./RequiredFieldsNote";
 import ToProductButton from "../common/ToProductButton";
 import AddressCard, { AddressOption } from "./AddressCard";
@@ -18,6 +18,7 @@ import {
   canPayOnReceipt,
   DELIVERY_METHODS,
   isCashOnDelivery,
+  keptPayment,
   NOVA_POST_ID,
   paymentFor,
   SELF_PICKUP_ID,
@@ -34,7 +35,8 @@ export interface DeliveryData extends PlaceData {
   /** Null until the client touches the checkbox, see savesAddress. */
   saveAddress: boolean | null;
   addressTitle: string;
-  paymentMethod: PaymentMethod;
+  /** Null until the client chooses, see paymentFor. */
+  paymentMethod: PaymentMethod | null;
   /** The client has questions, whatever the payment is. */
   contactRequested: boolean;
 }
@@ -54,7 +56,7 @@ export const emptyDeliveryData: DeliveryData = {
   addressId: null,
   saveAddress: null,
   addressTitle: "",
-  paymentMethod: "ONLINE",
+  paymentMethod: null,
   contactRequested: false,
 };
 
@@ -71,7 +73,7 @@ interface OrderDeliveryStepProps {
   onBack: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
-  /** Everything is taken for bonuses. */
+  /** Everything is taken for bonuses or covered by certificates. */
   nothingToPay?: boolean;
 }
 
@@ -99,9 +101,10 @@ export default function OrderDeliveryStep({
   const valid = picked ? !isClosed : isDeliveryDataValid(value);
   const payment = paymentFor(value.methodId, value.paymentMethod);
 
-  const handleMethodChange = (e: SelectChangeEvent<string>) => {
-    set({ ...emptyPlace, methodId: Number(e.target.value), addressId: null });
-  };
+  const setPlace = (methodId: number | null, addressId: string | null) =>
+    set({ ...emptyPlace, methodId, addressId, paymentMethod: keptPayment(value.methodId, methodId, value.paymentMethod) });
+
+  const handleMethodChange = (e: SelectChangeEvent<string>) => setPlace(Number(e.target.value), null);
 
   return (
     <Box>
@@ -117,13 +120,13 @@ export default function OrderDeliveryStep({
               key={address.id}
               address={address}
               checked={picked?.id === address.id}
-              onClick={() => set({ ...emptyPlace, methodId: address.deliveryService, addressId: address.id })}
+              onClick={() => setPlace(address.deliveryService, address.id)}
             />
           ))}
           <AddressOption
             title="Інша адреса або самовивіз"
             checked={!picked}
-            onClick={() => picked && set({ ...emptyPlace, methodId: null, addressId: null })}
+            onClick={() => picked && setPlace(null, null)}
           />
         </Box>
       )}
@@ -187,6 +190,17 @@ export default function OrderDeliveryStep({
             Спосіб оплати
           </Box>
           <Box role="radiogroup" aria-labelledby="payment-title" sx={{ mt: 2, maxWidth: 780, display: "grid", gap: "12px" }}>
+            {value.methodId === SELF_PICKUP_ID && (
+              <PaymentOption
+                title="Оплата в магазині"
+                subtitle="Готівкою або карткою, коли забиратимете замовлення"
+                icon={<CashIcon />}
+                trailing={<StoreBadge />}
+                compact
+                checked={payment === "ON_RECEIPT"}
+                onClick={() => set({ paymentMethod: "ON_RECEIPT" })}
+              />
+            )}
             <PaymentOption
               title="Онлайн-оплата карткою, Google Pay або Apple Pay"
               subtitle="Безпечна оплата на сайті"
@@ -196,10 +210,10 @@ export default function OrderDeliveryStep({
               checked={payment === "ONLINE"}
               onClick={() => set({ paymentMethod: "ONLINE" })}
             />
-            {canPayOnReceipt(value.methodId) && (
+            {canPayOnReceipt(value.methodId) && value.methodId !== SELF_PICKUP_ID && (
               <PaymentOption
-                title="При отриманні"
-                subtitle={`Оплата готівкою або карткою у ${value.methodId === SELF_PICKUP_ID ? "магазині" : "відділенні"}`}
+                title="Накладений платіж"
+                subtitle="Оплата готівкою або карткою у відділенні"
                 note={isCashOnDelivery(value.methodId, payment) ? CASH_ON_DELIVERY_NOTE : undefined}
                 icon={<CashIcon />}
                 trailing={<ParcelBadge />}

@@ -6,6 +6,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
+import CardGiftcardIcon from "@mui/icons-material/CardGiftcard";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
 import ArrowIcon from "../common/ArrowIcon";
 import { useAuth } from "../../auth/AuthContext";
@@ -13,7 +14,7 @@ import { useBonusesOn } from "../../api/hooks";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
 
-export type AccountSection = "settings" | "orders" | "purchases" | "coupons" | "addresses" | "bonuses";
+export type AccountSection = "settings" | "orders" | "purchases" | "coupons" | "certificates" | "addresses" | "bonuses";
 
 // Matches the error-red used elsewhere in this app (e.g. SettingsForm's
 // save-error text) — no dedicated error/danger color exists in theme.ts yet.
@@ -56,6 +57,12 @@ export default function AccountSidebar({ active }: AccountSidebarProps) {
           label="Мої купони"
           isActive={active === "coupons"}
           onClick={active === "coupons" ? undefined : () => navigate(ROUTES.accountCoupons)}
+        />
+        <SidebarRow
+          icon={<CardGiftcardIcon sx={{ fontSize: 20 }} />}
+          label="Мої сертифікати"
+          isActive={active === "certificates"}
+          onClick={active === "certificates" ? undefined : () => navigate(ROUTES.accountCertificates)}
         />
         <SidebarRow
           icon={<PlaceOutlinedIcon sx={{ fontSize: 20 }} />}

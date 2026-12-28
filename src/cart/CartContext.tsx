@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { countCoupons, type CountedCoupon } from "../coupons/coupon";
-import type { CartItem, Coupon } from "../api/types";
+import { coverWith } from "../certificates/certificate";
+import { keepCheckoutDraft } from "../order/draft";
+import type { Stock } from "../order/stock";
+import type { CartItem, Coupon, GiftCertificate } from "../api/types";
 
 // Ported from lib/app/bloc/cart_bloc.dart + lib/app/models/cart.dart /
 // cart_item.dart, trimmed down: no order flow.
@@ -26,6 +29,9 @@ interface CartContextValue {
   removeItem: (item: CartKey) => void;
   changeCount: (item: CartKey, count: number) => void;
   clear: () => void;
+  /** What the server refused to sell the last time. Gone after a reload, the server checks every order anyway. */
+  stock: Stock;
+  setStock: (stock: Stock) => void;
   /** What is bought for money, before the coupons. */
   subtotal: number;
   /** In the order they were added. Only for a signed-in client, gone after a reload. */
@@ -34,6 +40,14 @@ interface CartContextValue {
   discount: number;
   addCoupon: (coupon: Coupon) => void;
   removeCoupon: (code: string) => void;
+  /** Gift certificates that pay for the order, for guests too. Only while there is something to pay for. Gone after a reload. */
+  certificates: GiftCertificate[];
+  addCertificate: (certificate: GiftCertificate) => void;
+  removeCertificate: (number: string) => void;
+  /** What the certificates pay, after the coupons. */
+  covered: number;
+  /** What is left for money. */
+  toPay: number;
   /** Cart drawer open state — lives here (rather than local Header state) so any CartButton instance can toggle the single drawer rendered in Header. */
   isOpen: boolean;
   open: () => void;
@@ -67,12 +81,17 @@ function sameLine(a: CartKey, b: CartKey): boolean {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(readInitialItems);
   const [isOpen, setIsOpen] = useState(false);
+  const [stock, setStock] = useState<Stock>({});
   const [added, setAdded] = useState<Coupon[]>([]);
+  const [certificates, setCertificates] = useState<GiftCertificate[]>([]);
   const { isLoggedIn } = useAuth();
 
-  // Coupons of one client are not for the next one.
+  // What one client added is not for the next one.
   useEffect(() => {
-    if (!isLoggedIn) setAdded([]);
+    if (isLoggedIn) return;
+    keepCheckoutDraft(null);
+    setAdded([]);
+    setCertificates([]);
   }, [isLoggedIn]);
 
   const subtotal = items.reduce((sum, i) => sum + i.sum, 0);
@@ -86,6 +105,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items]);
 
+  const discount = Math.round(coupons.reduce((sum, c) => sum + c.discount, 0) * 100) / 100;
+  const { covered, toPay } = coverWith(certificates, subtotal - discount);
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
@@ -97,6 +119,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ),
       addItem: (item) => {
         const sum = calculateSum(item, item.count);
+        // Its page has just shown it in stock.
+        setStock(({ [item.productId]: _, ...others }) => others);
         setItems((prev) => {
           const index = prev.findIndex((i) => sameLine(i, item));
           if (index === -1) return [...prev, { ...item, sum }];
@@ -117,19 +141,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
       },
       clear: () => {
         setItems([]);
+        setStock({});
         setAdded([]);
+        setCertificates([]);
       },
+      stock,
+      setStock,
       subtotal,
       coupons,
-      discount: Math.round(coupons.reduce((sum, c) => sum + c.discount, 0) * 100) / 100,
+      discount,
       addCoupon: (coupon) => setAdded((prev) => [...prev.filter((c) => c.code !== coupon.code), coupon]),
       removeCoupon: (code) => setAdded((prev) => prev.filter((c) => c.code !== code)),
+      certificates: subtotal > 0 ? certificates : [],
+      addCertificate: (certificate) =>
+        setCertificates((prev) => [...prev.filter((c) => c.number !== certificate.number), certificate]),
+      removeCertificate: (number) => setCertificates((prev) => prev.filter((c) => c.number !== number)),
+      covered,
+      toPay,
       isOpen,
       open: () => setIsOpen(true),
       close: () => setIsOpen(false),
       toggle: () => setIsOpen((v) => !v),
     }),
-    [items, isOpen, subtotal, coupons],
+    [items, stock, isOpen, subtotal, coupons, discount, certificates, covered, toPay],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -9,8 +9,9 @@ export const SELLER = {
 };
 
 export const STORE_ADDRESS = "м. Луцьк, вул. Богдана Хмельницького, 40а/1";
+export const STORE_HOURS = "будні 10:00–20:00, вихідні 10:00–18:00";
 export const STORE_EMAIL = "support@littleamerica.store";
 export const STORE_PHONE = { text: "+38 093 706 22 76", href: "tel:+380937062276" };
 
 /** Date of the texts. Change it together with them. */
-export const LEGAL_DATE = "27 грудня 2026 року";
+export const LEGAL_DATE = "28 грудня 2026 року";

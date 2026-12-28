@@ -3,6 +3,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useBonusBalance, useBonusInfo, useBonusProducts } from "../api/hooks";
 import { useCart } from "../cart/CartContext";
 import { bonusesForOrder, bonusWord } from "./bonuses";
+import { maxInStock, stockProblem } from "../order/stock";
 import type { CartItem } from "../api/types";
 
 /** What of the cart is taken for bonuses, and whether the client can still take it. */
@@ -38,7 +39,8 @@ export default function useBonusCart() {
 
   /** Why this line can't be ordered now. */
   const problemOf = (item: CartItem): string | undefined => {
-    if (item.bonusPrice === undefined || !info) return undefined;
+    const gone = stockProblem(cart.stock, cart.items, item);
+    if (gone || item.bonusPrice === undefined || !info) return gone;
     if (!info.enabled) return "Бонуси зараз недоступні";
     if (!products) return undefined;
     const available = products.find((p) => p.productId === item.productId)?.available ?? 0;
@@ -46,9 +48,13 @@ export default function useBonusCart() {
     return takenOf(item.productId) > available ? `Залишилось лише ${available} шт.` : undefined;
   };
 
+  /** The server did not take the order, because somebody was faster. */
+  const outOfStock = cart.items.some((i) => stockProblem(cart.stock, cart.items, i) !== undefined);
+
   /** Why the order can't be made until the cart is changed. */
-  const problem =
-    items.length === 0
+  const problem = outOfStock
+    ? "Приберіть товари, яких немає, або зменште кількість"
+    : items.length === 0
       ? undefined
       : !isLoggedIn
         ? "Увійдіть в акаунт, щоб отримати товари за бонуси"
@@ -60,11 +66,11 @@ export default function useBonusCart() {
 
   /** The most pieces that this line can have. */
   const maxCount = (item: CartItem): number => {
-    if (item.bonusPrice === undefined) return 10;
+    if (item.bonusPrice === undefined) return maxInStock(cart.stock, cart.items, item, 10);
     const available = products?.find((p) => p.productId === item.productId)?.available ?? item.count;
     const more = Math.min(available - takenOf(item.productId), Math.floor((left ?? 0) / item.bonusPrice));
-    return item.count + Math.max(0, more);
+    return maxInStock(cart.stock, cart.items, item, item.count + Math.max(0, more));
   };
 
-  return { items, spent, earned, balance, left, problem, problemOf, maxCount, takenOf };
+  return { items, spent, earned, balance, left, outOfStock, problem, problemOf, maxCount, takenOf };
 }

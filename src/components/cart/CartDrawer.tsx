@@ -9,6 +9,7 @@ import NumericStepper from "../common/NumericStepper";
 import NetworkImage from "../common/NetworkImage";
 import GradientLine from "../common/GradientLine";
 import BonusDivider from "./BonusDivider";
+import CartCertificates from "../certificates/CartCertificates";
 import CartCoupons from "../coupons/CartCoupons";
 import useBonusCart from "../../bonuses/useBonusCart";
 import { cartItemKey, useCart } from "../../cart/CartContext";
@@ -25,7 +26,6 @@ import type { CartItem } from "../../api/types";
 export default function CartDrawer() {
   const cart = useCart();
   const navigate = useNavigate();
-  const total = cart.subtotal - cart.discount;
 
   const bonuses = useBonusCart();
 
@@ -105,8 +105,9 @@ export default function CartDrawer() {
             {cart.items.filter((i) => i.bonusPrice === undefined).map(line)}
             {bonuses.items.length > 0 && <BonusDivider left={bonuses.left} />}
             {bonuses.items.map(line)}
-            <Box sx={{ py: 2 }}>
+            <Box sx={{ py: 2, display: "flex", flexDirection: "column", gap: 1 }}>
               <CartCoupons />
+              <CartCertificates />
             </Box>
           </>
         )}
@@ -117,11 +118,11 @@ export default function CartDrawer() {
           <GradientLine padding="16px 24px" />
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 3 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, fontSize: 14, color: colors.additionalTextColor }}>
-              Усього
+              {cart.certificates.length > 0 ? "До сплати" : "Усього"}
               {bonuses.earned > 0 && <EarnedBadge amount={bonuses.earned} />}
             </Box>
             <Box component="span" sx={{ fontSize: 22, fontWeight: 700 }}>
-              {total.toFixed(2)} ₴{bonuses.spent > 0 && (
+              {cart.toPay.toFixed(2)} ₴{bonuses.spent > 0 && (
             <>
               {" + "}
               <BonusAmount points={bonuses.spent} />

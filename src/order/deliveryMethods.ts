@@ -19,9 +19,15 @@ export const DELIVERY_METHODS: DeliveryMethod[] = [
 /** Ukrposhta parcels are sent only when paid in full (see AboutDeliveryPayment.tsx). */
 export const canPayOnReceipt = (methodId: number | null): boolean => methodId !== UKR_POST_ID;
 
-/** The chosen way to pay, or the only one this delivery allows. */
-export const paymentFor = (methodId: number | null, chosen: PaymentMethod): PaymentMethod =>
-  canPayOnReceipt(methodId) ? chosen : "ONLINE";
+/** The chosen way to pay, or the default one: in the store for a pickup, online for a parcel. */
+export const paymentFor = (methodId: number | null, chosen: PaymentMethod | null): PaymentMethod => {
+  if (!canPayOnReceipt(methodId)) return "ONLINE";
+  return chosen ?? (methodId === SELF_PICKUP_ID ? "ON_RECEIPT" : "ONLINE");
+};
+
+/** A pickup has its own default, so the choice made for a parcel is not kept for it, and the other way round. */
+export const keptPayment = (from: number | null, to: number | null, chosen: PaymentMethod | null): PaymentMethod | null =>
+  from !== to && (from === SELF_PICKUP_ID || to === SELF_PICKUP_ID) ? null : chosen;
 
 /** Vadym's wording, the same as on the delivery page (AboutDeliveryPayment.tsx). */
 export const CASH_ON_DELIVERY_NOTE = "Передоплата, ми зв’яжемося з вами і надішлемо всі деталі.";

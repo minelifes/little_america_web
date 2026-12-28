@@ -29,6 +29,9 @@ const OrderDetailPage = lazy(() => import("./pages/OrderDetailPage"));
 const CouponsPage = lazy(() => import("./pages/CouponsPage"));
 const AddressesPage = lazy(() => import("./pages/AddressesPage"));
 const BonusesPage = lazy(() => import("./pages/BonusesPage"));
+const CertificatesPage = lazy(() => import("./pages/CertificatesPage"));
+const CertificatePage = lazy(() => import("./pages/CertificatePage"));
+const MyCertificatesPage = lazy(() => import("./pages/MyCertificatesPage"));
 const BonusProductsPage = lazy(() => import("./pages/BonusProductsPage"));
 
 // Minimal, style-agnostic placeholder shown only for the brief window while
@@ -74,6 +77,9 @@ export default function App() {
             element={<OrderDetailPage />}
           />
           <Route path={ROUTES.accountCoupons} element={<CouponsPage />} />
+          <Route path={ROUTES.certificates} element={<CertificatesPage />} />
+          <Route path={`${ROUTES.certificate}:id`} element={<CertificatePage />} />
+          <Route path={ROUTES.accountCertificates} element={<MyCertificatesPage />} />
           <Route path={ROUTES.accountAddresses} element={<AddressesPage />} />
           <Route path={ROUTES.accountBonuses} element={<BonusesPage />} />
           <Route path={ROUTES.bonuses} element={<BonusProductsPage />} />
