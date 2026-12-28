@@ -178,8 +178,6 @@ export function layOutReceipt(receipt: Receipt) {
     row("ФН ПРРО", fiscal.cashRegister);
     row("ФН", fiscal.number);
     row("Статус роботи", "Онлайн");
-  } else {
-    center("Не є фіскальним чеком");
   }
   skip();
   return { texts, qr, height: y };

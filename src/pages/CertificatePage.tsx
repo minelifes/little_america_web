@@ -237,14 +237,13 @@ export default function CertificatePage() {
                   </Box>
                 </Box>
               )}
-              <Box
-                component="button"
-                type="button"
-                onClick={() => navigate(isLoggedIn && sale.hasAccount ? ROUTES.accountCertificates : ROUTES.certificates)}
-                sx={{ minHeight: 44, background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700 }}
-              >
-                {isLoggedIn && sale.hasAccount ? "МОЇ СЕРТИФІКАТИ" : "КУПИТИ ЩЕ ОДИН"}
-              </Box>
+              <ToProductButton
+                outlined
+                width={230}
+                height={48}
+                text={isLoggedIn && sale.hasAccount ? "МОЇ СЕРТИФІКАТИ" : "КУПИТИ ЩЕ ОДИН"}
+                to={isLoggedIn && sale.hasAccount ? ROUTES.accountCertificates : ROUTES.certificates}
+              />
             </Box>
           )}
         </Box>

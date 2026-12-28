@@ -214,6 +214,14 @@ export const useMyCertificates = () =>
     enabled: hasValidUserToken(),
   });
 
+/** Under the key of the client's own certificates, so that both are refreshed together. */
+export const useReceivedCertificates = () =>
+  useQuery({
+    queryKey: ["account", "certificates", "received"],
+    queryFn: certificateApi.received,
+    enabled: hasValidUserToken(),
+  });
+
 export const useMyCoupons = () =>
   useQuery({
     queryKey: ["account", "coupons"],

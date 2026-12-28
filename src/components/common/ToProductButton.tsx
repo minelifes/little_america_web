@@ -22,6 +22,8 @@ interface ToProductButtonProps {
    * wizard's Next/Place-order buttons, which Dart disables until the current
    * step's fields validate (see OrderUserData/OrderAddress.isAllDataPassed()). */
   disabled?: boolean;
+  /** White with a black border, black on hover: for the less important button next to a black one. */
+  outlined?: boolean;
 }
 
 // Ported from lib/resources/widgets/buttons/to_product_button.dart
@@ -34,9 +36,12 @@ export default function ToProductButton({
   text = "ДО ТОВАРУ",
   icon,
   disabled = false,
+  outlined = false,
 }: ToProductButtonProps) {
   const [hover, setHover] = useState(false);
   const active = hover && !disabled;
+  const isWhite = active !== outlined;
+  const color = isWhite ? "#161616" : "#ffffff";
 
   const sx = {
     width,
@@ -49,7 +54,7 @@ export default function ToProductButton({
     cursor: disabled ? "default" : "pointer",
     border: "1px solid #161616",
     borderRadius: "6px",
-    backgroundColor: disabled ? "#c4c4c4" : active ? "#ffffff" : "#161616",
+    backgroundColor: disabled ? "#c4c4c4" : isWhite ? "#ffffff" : "#161616",
     borderColor: disabled ? "#c4c4c4" : "#161616",
     transition: "background-color 200ms ease-in-out",
     fontFamily: "inherit",
@@ -62,13 +67,13 @@ export default function ToProductButton({
         component="span"
         sx={{
           fontSize: 12,
-          color: active ? "#161616" : "#ffffff",
+          color,
           transition: "color 200ms ease-in-out",
         }}
       >
         {text}
       </Box>
-      {icon ? icon(active ? "#161616" : "#ffffff") : <ArrowIcon width={20} color={active ? "#161616" : "#ffffff"} />}
+      {icon ? icon(color) : <ArrowIcon width={20} color={color} />}
     </>
   );
 

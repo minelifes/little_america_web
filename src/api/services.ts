@@ -18,6 +18,7 @@ import type {
   ForgotPasswordRequest,
   ForgotPasswordResponse,
   GiftCertificate,
+  ReceivedCertificate,
   LoginByPhoneRequest,
   LoginRequest,
   MyCoupons,
@@ -497,6 +498,13 @@ export const certificateApi = {
   claim: async (id: string): Promise<CertificateSale> => (await httpClient.post<CertificateSale>(`${sale(id)}/claim`)).data,
 
   mine: async (): Promise<CertificateSale[]> => (await httpClient.get<CertificateSale[]>("/api/v2/gift/mine")).data,
+
+  /** What others sent to this client, also before they had an account. */
+  received: async (): Promise<ReceivedCertificate[]> =>
+    (await httpClient.get<ReceivedCertificate[]>("/api/v2/gift/received")).data,
+
+  receivedPdf: async (number: string): Promise<Blob> =>
+    (await httpClient.get<Blob>(`/api/v2/gift/received/${encodeURIComponent(number)}/pdf`, { responseType: "blob", timeout: 30_000 })).data,
 
   /** Fails with the reason when an order can't be paid with it. The phone and email are of a guest. */
   check: async (number: string, phone?: string, email?: string): Promise<GiftCertificate> =>

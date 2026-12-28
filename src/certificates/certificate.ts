@@ -1,7 +1,6 @@
-import type { GiftCertificate } from "../api/types";
+import type { GiftCertificate, ReceivedCertificate } from "../api/types";
 
 export const PRESET_SUMS = [300, 500, 1000, 1500, 2000];
-export const MIN_SUM = 100;
 export const GREETING_LENGTH = 120;
 export const LETTER_LENGTH = 500;
 
@@ -21,6 +20,13 @@ export interface CertificateCover {
   /** Numbers that the order doesn't need, because the ones before them cover it. They are not used. */
   extra: string[];
 }
+
+/** Of the letters in "1000 грн" on the certificate, in % of its width. A long sum is smaller to fit the printed line. */
+export const sumSize = (sum: number): number => Math.min(9.1, 40.4 / (String(sum).length * 0.58 + 2.21));
+
+/** Gifts that can still pay for this order. */
+export const usableGifts = (received: ReceivedCertificate[], added: GiftCertificate[]): ReceivedCertificate[] =>
+  received.filter((gift) => !gift.used && !gift.blocked && !added.some((c) => c.number === gift.number));
 
 const round = (value: number) => Math.round(value * 100) / 100;
 

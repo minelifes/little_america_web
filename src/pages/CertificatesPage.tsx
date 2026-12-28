@@ -14,7 +14,7 @@ import { apiErrorText } from "../api/errors";
 import { useProfile } from "../api/hooks";
 import { certificateApi } from "../api/services";
 import { useAuth } from "../auth/AuthContext";
-import { GREETING_LENGTH, isEmail, LETTER_LENGTH, MIN_SUM, parseSum, PRESET_SUMS, rememberSale } from "../certificates/certificate";
+import { GREETING_LENGTH, isEmail, LETTER_LENGTH, parseSum, PRESET_SUMS, rememberSale } from "../certificates/certificate";
 import { formatPhoneDisplay, parsePhoneDigits, toE164 } from "../order/phone";
 import { ROUTES } from "../routes";
 import { useSeo } from "../seo/useSeo";
@@ -39,7 +39,7 @@ export default function CertificatesPage() {
 
   useSeo({
     title: "Подарунковий сертифікат",
-    description: "Подарунковий сертифікат Little America на будь-яку суму від 100 грн з вашим привітанням. Надійде на пошту одразу після оплати.",
+    description: "Подарунковий сертифікат Little America на будь-яку суму з вашим привітанням. Надійде на пошту одразу після оплати.",
   });
 
   // Only what the client hasn't typed yet.
@@ -54,7 +54,7 @@ export default function CertificatesPage() {
   }, [isLoggedIn, profile]);
 
   const isValid =
-    sum >= MIN_SUM &&
+    sum > 0 &&
     buyer.name.trim() !== "" &&
     buyer.lastname.trim() !== "" &&
     buyer.phone.length === 9 &&
@@ -156,7 +156,7 @@ export default function CertificatesPage() {
               })}
             </Box>
             <FlatTextField
-              placeholder={`Інша сума, від ${MIN_SUM} грн`}
+              placeholder="Інша сума, грн"
               value={ownSum}
               inputProps={{ inputMode: "numeric", "aria-label": "Інша сума" }}
               onChange={(e) => {
@@ -165,9 +165,6 @@ export default function CertificatesPage() {
                 setSum(typed || PRESET_SUMS[2]);
               }}
             />
-            {ownSum !== "" && sum < MIN_SUM && (
-              <Box sx={{ mt: 1, fontSize: 13, color: "#e53935" }}>Найменша сума сертифіката {MIN_SUM} грн</Box>
-            )}
 
             <Box component="h2" sx={heading}>
               Привітання на сертифікаті

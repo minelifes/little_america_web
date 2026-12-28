@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { coverWith, forgetSale, guestSales, isEmail, parseSum, rememberSale } from "../src/certificates/certificate.ts";
+import { coverWith, forgetSale, guestSales, isEmail, parseSum, rememberSale, sumSize, usableGifts } from "../src/certificates/certificate.ts";
 
 const c = (number, sum) => ({ number, sum });
 
@@ -43,4 +43,19 @@ test("purchases of a guest are remembered until they are saved in an account", (
   assert.equal(store.size, 0);
   store.set("CertificateSales", "{broken");
   assert.deepEqual(guestSales(), []);
+});
+
+test("only gifts that work and are not in the order yet are offered", () => {
+  const gift = (number, more = {}) => ({ ...c(number, 500), from: "Олег Бойко", used: false, blocked: false, ...more });
+  const all = [gift("A"), gift("B", { used: true }), gift("C", { blocked: true }), gift("D")];
+  assert.deepEqual(usableGifts(all, []).map((g) => g.number), ["A", "D"]);
+  assert.deepEqual(usableGifts(all, [c("A", 500)]).map((g) => g.number), ["D"]);
+  assert.deepEqual(usableGifts([], [c("A", 500)]), []);
+});
+
+test("a long sum is written smaller", () => {
+  assert.equal(sumSize(1), 9.1);
+  assert.equal(sumSize(500), 9.1);
+  assert.ok(sumSize(1000) > 8.8);
+  assert.ok(sumSize(100000) < 7.5 && sumSize(9999999) < sumSize(100000));
 });

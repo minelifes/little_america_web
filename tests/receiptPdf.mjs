@@ -104,8 +104,9 @@ test("a discount of the store and several coupons", () => {
 
 test("a sale without a coupon and a fiscal receipt", () => {
   const all = lines({ coupon: undefined, fiscal: undefined, createdAt: undefined, taxNumber: undefined });
-  assert.equal(all.at(-1), "Не є фіскальним чеком");
-  assert.doesNotMatch(all.join("\n"), /Купон|ІПН|undefined|null/);
+  assert.equal(all.at(-1), "Адреса: Б. Хмельницького 40а");
+  // Nothing says if it is fiscal or not.
+  assert.doesNotMatch(all.join("\n"), /Купон|ІПН|іскальн|ФН|undefined|null/);
   assert.ok(lines({ coupon: { code: "LA100", discountType: "AMOUNT", discountValue: 100, discount: 100 } })
     .includes("Знижка|-100 грн"));
 });

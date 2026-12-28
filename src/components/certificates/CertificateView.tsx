@@ -1,4 +1,5 @@
 import Box from "@mui/material/Box";
+import { sumSize } from "../../certificates/certificate";
 import front from "../../assets/certificate_front.webp";
 import back from "../../assets/certificate_back.webp";
 
@@ -20,7 +21,7 @@ export function CertificateFront({ sum, greeting }: { sum: number; greeting?: st
   return (
     <Box role="img" aria-label={`Сертифікат на ${sum} грн`} sx={{ ...page, backgroundImage: `url(${front})` }}>
       <Box sx={{ position: "absolute", left: "39.83%", top: "65.7%", fontSize: "9.1cqw", fontWeight: 700, lineHeight: 1.2, whiteSpace: "nowrap" }}>
-        {sum > 0 ? sum : ""}
+        {sum > 0 && <span style={{ fontSize: `${sumSize(sum)}cqw` }}>{sum} грн</span>}
       </Box>
       <Box
         sx={{

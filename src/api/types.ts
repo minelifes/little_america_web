@@ -295,6 +295,17 @@ export interface GiftCertificate {
   sum: number;
 }
 
+/** A gift to the confirmed email of the account. The buyer's id and email are not here. */
+export interface ReceivedCertificate extends GiftCertificate {
+  greeting?: string;
+  /** The buyer. */
+  from: string;
+  used: boolean;
+  /** The money was returned, nobody can use it. */
+  blocked: boolean;
+  usedAt?: string;
+}
+
 /** A ready text for a certificate or for its letter. */
 export interface CertificateGreeting {
   id: number;

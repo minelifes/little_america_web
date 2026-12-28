@@ -8,9 +8,10 @@ import CloseIcon from "@mui/icons-material/Close";
 import FlatTextField from "../common/FlatTextField";
 import ToProductButton from "../common/ToProductButton";
 import { apiErrorText, errorStatus } from "../../api/errors";
+import { useReceivedCertificates } from "../../api/hooks";
 import { certificateApi } from "../../api/services";
 import { useCart } from "../../cart/CartContext";
-import { coverWith } from "../../certificates/certificate";
+import { coverWith, usableGifts } from "../../certificates/certificate";
 import { moneyText } from "../../coupons/coupon";
 import { colors } from "../../theme/theme";
 
@@ -107,8 +108,10 @@ function AddCertificateDialog({ onClose }: { onClose: () => void }) {
   const [number, setNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(false);
+  const { data: received } = useReceivedCertificates();
+  const gifts = usableGifts(received ?? [], cart.certificates);
 
-  const add = async () => {
+  const add = async (number: string) => {
     setIsChecking(true);
     setError(null);
     try {
@@ -151,7 +154,7 @@ function AddCertificateDialog({ onClose }: { onClose: () => void }) {
         component="form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (number.trim() && !isChecking) void add();
+          if (number.trim() && !isChecking) void add(number);
         }}
         sx={{ p: 3, pt: 1, display: "flex", flexDirection: "column", gap: 2 }}
       >
@@ -159,8 +162,45 @@ function AddCertificateDialog({ onClose }: { onClose: () => void }) {
           Введіть номер із сертифіката. Він є на звороті та в листі. Сертифікат використовується один раз, залишок не
           зберігається.
         </Box>
+        {gifts.length > 0 && (
+          <Box role="group" aria-label="Подаровані вам" sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            <Box sx={{ fontSize: 14, fontWeight: 700 }}>Подаровані вам</Box>
+            {gifts.map((gift) => (
+              <Box
+                key={gift.number}
+                component="button"
+                type="button"
+                disabled={isChecking}
+                onClick={() => void add(gift.number)}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 1,
+                  minHeight: 48,
+                  px: 2,
+                  border: "none",
+                  borderRadius: "12px",
+                  backgroundColor: "#fdeff3",
+                  color: colors.mainTextColor,
+                  fontFamily: "inherit",
+                  fontSize: 14,
+                  textAlign: "left",
+                  cursor: "pointer",
+                }}
+              >
+                <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+                  <b>{gift.number}</b>
+                  <Box sx={{ fontSize: 12, color: colors.additionalTextColor }}>Від кого: {gift.from}</Box>
+                </Box>
+                <Box component="span" sx={{ whiteSpace: "nowrap", fontWeight: 700 }}>
+                  {moneyText(gift.sum)} UAH
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        )}
         <FlatTextField
-          autoFocus
+          autoFocus={gifts.length === 0}
           placeholder="Номер сертифіката"
           value={number}
           inputProps={{ maxLength: 24, "aria-label": "Номер сертифіката", autoCapitalize: "characters", autoComplete: "off", spellCheck: false }}
