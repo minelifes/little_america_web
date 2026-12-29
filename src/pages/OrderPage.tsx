@@ -166,10 +166,12 @@ export default function OrderPage() {
         contactRequested: delivery.contactRequested,
         ...(isLoggedIn ? addressChoice(delivery, addresses) : {}),
         sum: cart.subtotal - cart.discount,
+        wishes: cart.items.flatMap((i) => i.wishes ?? []),
       };
       const saved = await orderApi.save(request);
       queryClient.invalidateQueries({ queryKey: ["account"] });
       queryClient.invalidateQueries({ queryKey: ["bonuses", "products"] });
+      queryClient.invalidateQueries({ queryKey: ["wishlist"] });
       setConfirmationImages(cart.items.map((i) => i.productImage));
       if (cashOnDelivery) {
         setNote(CASH_ON_DELIVERY_NOTE);

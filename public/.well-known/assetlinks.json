@@ -1,0 +1,15 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "store.littleamerica.app.little_america_app",
+      "sha256_cert_fingerprints": [
+        "AA:82:02:AB:AD:41:C7:02:37:32:CF:60:6B:47:56:44:8A:7D:24:23:D8:C6:3F:57:3D:1A:5C:B7:DD:86:05:4B",
+        "B7:89:04:15:C9:68:59:C0:F1:E6:4C:4B:A0:06:49:6E:EC:3C:E9:37:B3:15:56:32:1E:06:B6:58:56:FF:A2:B2",
+        "7F:7B:B8:E0:86:55:22:CD:D1:9D:E2:A4:92:E0:0D:8B:45:DA:38:64:0A:21:BA:AA:F0:43:7A:DD:9D:70:DD:32",
+        "ED:E2:A7:4B:DB:3F:91:E0:89:58:F4:E5:D4:81:AF:C8:A9:50:9A:45:1B:20:AD:68:8E:28:02:ED:84:55:CB:13"
+      ]
+    }
+  }
+]

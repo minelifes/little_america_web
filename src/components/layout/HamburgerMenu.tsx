@@ -61,6 +61,7 @@ export default function HamburgerMenu() {
             <MenuItem text="Головна" route={ROUTES.home} onClick={() => setOpen(false)} />
             <MenuItem text="Товари" route={ROUTES.products} onClick={() => setOpen(false)} />
             {bonusesOn && <MenuItem text="Товари за бонуси" route={ROUTES.bonuses} onClick={() => setOpen(false)} />}
+            <MenuItem text="Бажанки" route={ROUTES.wishlists} onClick={() => setOpen(false)} />
             <MenuItem text="Сертифікати" route={ROUTES.certificates} onClick={() => setOpen(false)} />
             <MenuItem text="Про нас" route={ROUTES.aboutUs} onClick={() => setOpen(false)} />
             <MenuItem text="Контакти" route={ROUTES.contacts} onClick={() => setOpen(false)} />

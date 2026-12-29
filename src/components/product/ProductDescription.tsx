@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import Box from "@mui/material/Box";
 import useWindowWidth from "../../hooks/useWindowWidth";
 import EarnedBonuses from "../common/EarnedBonuses";
@@ -9,12 +10,13 @@ import PackageIcon from "../common/PackageIcon";
 import AlreadyInCart from "./AlreadyInCart";
 import ImageGallery from "./ImageGallery";
 import SmellSelector from "./SmellSelector";
+import WishButton from "../wishlists/WishButton";
 import { RatingSummary } from "../reviews/RatingStars";
 import { storageImageUrl } from "../../api/constants";
 import { colors } from "../../theme/theme";
 import { useCart } from "../../cart/CartContext";
 import { htmlToText } from "../../utils/htmlToText";
-import type { ProductModel } from "../../api/types";
+import type { ProductModel, WishRef } from "../../api/types";
 
 // Ported from lib/resources/pages/product_page/widgets/product_description.dart
 export default function ProductDescription({ product }: { product: ProductModel }) {
@@ -22,6 +24,7 @@ export default function ProductDescription({ product }: { product: ProductModel 
   const twoColumn = width > 800;
   const [count, setCount] = useState(1);
   const cart = useCart();
+  const wish = (useLocation().state as { wish?: WishRef } | null)?.wish;
 
   const finalPrice = product.price - (product.price * product.discount) / 100;
   const outOfStock = !product.isInStore || product.price === 0;
@@ -42,6 +45,8 @@ export default function ProductDescription({ product }: { product: ProductModel 
       productImage: product.images[0] ? storageImageUrl(product.images[0].url) : "",
       count,
       discount: product.discount,
+      // Opened from somebody's list to choose the variant.
+      wishes: wish && [wish],
     });
   };
 
@@ -59,8 +64,14 @@ export default function ProductDescription({ product }: { product: ProductModel 
             and previously just a styled div with no semantic heading at
             all (the whole page had no h1 anywhere). Margin/line-height
             reset so it stays pixel-identical to before. */}
-        <Box component="h1" sx={{ m: 0, mt: 1, fontSize: 20, fontWeight: 700, lineHeight: "normal" }}>
-          {product.title}
+        <Box sx={{ mt: 1, display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 2 }}>
+          <Box component="h1" sx={{ m: 0, fontSize: 20, fontWeight: 700, lineHeight: "normal" }}>
+            {product.title}
+          </Box>
+          <WishButton
+            product={{ id: product.id, title: product.title, price: finalPrice, image: product.images[0]?.url ?? "" }}
+            smellId={selectedSmellId ?? undefined}
+          />
         </Box>
         <Box sx={{ mt: 1, fontSize: 14, color: "rgba(0,0,0,0.54)" }}>{product.subTitle}</Box>
         <Box

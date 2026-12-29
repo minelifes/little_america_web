@@ -41,4 +41,7 @@ export const ROUTES = {
   accountCertificates: "/account/certificates",
   accountAddresses: "/account/addresses",
   accountBonuses: "/account/bonuses",
+  // "Бажанки": lists of the client, and the one that somebody shared.
+  wishlists: "/wishlists",
+  wishlist: "/wishlist/",
 } as const;

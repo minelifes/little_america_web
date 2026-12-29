@@ -113,6 +113,13 @@ export interface CartItem {
   sum: number;
   /** In bonuses for one piece, only when it is taken for bonuses: then it is a line of its own. */
   bonusPrice?: number;
+  /** Presents from lists of others. The server marks them after the order. */
+  wishes?: WishRef[];
+}
+
+export interface WishRef {
+  shareId: string;
+  itemId: number;
 }
 
 // Ported from lib/app/models/token_data.dart
@@ -240,6 +247,7 @@ export interface OrderRequest {
   /** Without it the server saves the first address of the client. */
   saveAddress?: boolean;
   addressTitle?: string;
+  wishes?: WishRef[];
 }
 
 /** One of "Мої адреси". Without a phone it is for the client themselves. */
@@ -322,6 +330,8 @@ export interface CertificateSaleRequest {
   email: string;
   recipientEmail: string;
   letter: string;
+  /** The present in somebody's list that it is. */
+  wish?: WishRef;
 }
 
 /** `id` opens the certificate, so it is a secret of its buyer. */
@@ -724,4 +734,77 @@ export interface MyReview {
   rating: number;
   text: string;
   status: ReviewStatus;
+}
+
+/** "Бажанки": a list of presents the client wants. */
+export interface Wishlist {
+  id: string;
+  title: string;
+  /** An emoji. */
+  icon: string;
+  /** yyyy-MM-dd */
+  eventDate?: string;
+  /** Nobody else can open the list without it. */
+  shareId?: string;
+  /** Guests can mark presents. */
+  marksOn: boolean;
+  items: Wish[];
+  /** The first name, only in lists of others. */
+  owner?: string;
+}
+
+export interface Wish {
+  id: number;
+  productId?: number;
+  smellId?: number;
+  smell?: string;
+  /** The product has options, and any of them fits. */
+  anySmell: boolean;
+  /** UAH. It is a gift certificate then. */
+  certificateSum?: number;
+  note?: string;
+  wanted: boolean;
+  /** Nothing when the store deleted the product. */
+  product?: WishProduct;
+  /** Never comes to the owner. */
+  mark?: { mine: boolean; name?: string; bought: boolean };
+  /** The owner took it off after somebody had picked it. */
+  removed: boolean;
+}
+
+export interface WishProduct {
+  id: number;
+  title: string;
+  subTitle: string;
+  price: number;
+  discount: number;
+  image: string;
+  isInStore: boolean;
+  /** The store sells it. */
+  available: boolean;
+}
+
+export interface Wishlists {
+  mine: Wishlist[];
+  friends: Wishlist[];
+}
+
+export interface SharedWishlist {
+  list: Wishlist;
+  isOwner: boolean;
+  isSaved: boolean;
+}
+
+export interface WishlistRequest {
+  title: string;
+  icon: string;
+  eventDate?: string;
+}
+
+export interface WishRequest {
+  productId?: number;
+  smellId?: number;
+  certificateSum?: number;
+  note?: string;
+  wanted?: boolean;
 }

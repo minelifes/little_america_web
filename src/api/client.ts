@@ -1,6 +1,7 @@
 import axios, { isAxiosError } from "axios";
 import { REST_API_URL } from "./constants";
 import { AUTH_HEADERS_PROJECT_ID, getValidToken, recoverFromRejectedToken } from "./auth";
+import { guestKey } from "../wishlists/wishlists";
 
 declare module "axios" {
   interface AxiosRequestConfig {
@@ -20,6 +21,8 @@ export const httpClient = axios.create({
 httpClient.interceptors.request.use(async (config) => {
   const path = config.url ?? "";
   config.headers.set("ProjectID", AUTH_HEADERS_PROJECT_ID);
+  // Who picks a present or buys it, see wishlists.ts.
+  if (/^\/api\/v2\/(wishlists\/shared\/|order\/web\/save|gift\/sales$)/.test(path)) config.headers.set("Guest-Key", guestKey());
   if (path.startsWith("/api/v3/")) {
     config.headers.set("X-Session-Mode", "browser");
     config.withCredentials = true;

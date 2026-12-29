@@ -1,5 +1,9 @@
 import { httpClient } from "./client";
 import type {
+  SharedWishlist,
+  WishlistRequest,
+  Wishlists,
+  WishRequest,
   AddressRequest,
   BonusInfo,
   BonusProduct,
@@ -563,5 +567,35 @@ export const reviewApi = {
       captchaToken,
     });
     return data.review ?? null;
+  },
+};
+
+const wishlists = "/api/v2/wishlists";
+const sharedList = (shareId: string) => `${wishlists}/shared/${encodeURIComponent(shareId)}`;
+
+/** "Бажанки". Every change of the owner answers with all their lists. */
+export const wishlistApi = {
+  all: async (): Promise<Wishlists> => (await httpClient.get<Wishlists>(wishlists)).data,
+  save: async (list: WishlistRequest, id?: string): Promise<Wishlists> =>
+    (await (id ? httpClient.put<Wishlists>(`${wishlists}/${id}`, list) : httpClient.post<Wishlists>(wishlists, list))).data,
+  remove: async (id: string): Promise<Wishlists> => (await httpClient.delete<Wishlists>(`${wishlists}/${id}`)).data,
+  add: async (id: string, wish: WishRequest): Promise<Wishlists> => (await httpClient.post<Wishlists>(`${wishlists}/${id}/items`, wish)).data,
+  change: async (id: string, item: number, wish: WishRequest): Promise<Wishlists> =>
+    (await httpClient.put<Wishlists>(`${wishlists}/${id}/items/${item}`, wish)).data,
+  take: async (id: string, item: number): Promise<Wishlists> => (await httpClient.delete<Wishlists>(`${wishlists}/${id}/items/${item}`)).data,
+  share: async (id: string, marksOn: boolean): Promise<Wishlists> => (await httpClient.post<Wishlists>(`${wishlists}/${id}/share`, { marksOn })).data,
+  replaceLink: async (id: string): Promise<Wishlists> => (await httpClient.post<Wishlists>(`${wishlists}/${id}/share/replace`)).data,
+  /** Spoils the surprise, so only after the owner confirms. */
+  marks: async (id: string): Promise<{ itemId: number; name?: string }[]> =>
+    (await httpClient.get<{ itemId: number; name?: string }[]>(`${wishlists}/${id}/marks`)).data,
+
+  shared: async (shareId: string): Promise<SharedWishlist> => (await httpClient.get<SharedWishlist>(sharedList(shareId))).data,
+  mark: async (shareId: string, item: number, name: string): Promise<SharedWishlist> =>
+    (await httpClient.post<SharedWishlist>(`${sharedList(shareId)}/items/${item}/mark`, { name })).data,
+  unmark: async (shareId: string, item: number): Promise<SharedWishlist> =>
+    (await httpClient.post<SharedWishlist>(`${sharedList(shareId)}/items/${item}/unmark`)).data,
+  keep: async (shareId: string, on: boolean): Promise<SharedWishlist> => {
+    const path = `${wishlists}/saved/${encodeURIComponent(shareId)}`;
+    return (await (on ? httpClient.post<SharedWishlist>(path) : httpClient.delete<SharedWishlist>(path))).data;
   },
 };

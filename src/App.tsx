@@ -32,6 +32,9 @@ const BonusesPage = lazy(() => import("./pages/BonusesPage"));
 const CertificatesPage = lazy(() => import("./pages/CertificatesPage"));
 const CertificatePage = lazy(() => import("./pages/CertificatePage"));
 const MyCertificatesPage = lazy(() => import("./pages/MyCertificatesPage"));
+const WishlistsPage = lazy(() => import("./pages/WishlistsPage"));
+const WishlistPage = lazy(() => import("./pages/WishlistPage"));
+const SharedWishlistPage = lazy(() => import("./pages/SharedWishlistPage"));
 const BonusProductsPage = lazy(() => import("./pages/BonusProductsPage"));
 
 // Minimal, style-agnostic placeholder shown only for the brief window while
@@ -83,6 +86,9 @@ export default function App() {
           <Route path={ROUTES.accountAddresses} element={<AddressesPage />} />
           <Route path={ROUTES.accountBonuses} element={<BonusesPage />} />
           <Route path={ROUTES.bonuses} element={<BonusProductsPage />} />
+          <Route path={ROUTES.wishlists} element={<WishlistsPage />} />
+          <Route path={`${ROUTES.wishlists}/:id`} element={<WishlistPage />} />
+          <Route path={`${ROUTES.wishlist}:shareId`} element={<SharedWishlistPage />} />
         </Routes>
       </Suspense>
     </>

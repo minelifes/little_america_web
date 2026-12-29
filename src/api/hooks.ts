@@ -1,10 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
-import { addressApi, authUserApi, bonusApi, brandApi, categoryApi, certificateApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, reviewApi, walletApi, BONUS_HISTORY_PAGE } from "./services";
+import { addressApi, authUserApi, bonusApi, brandApi, categoryApi, certificateApi, couponApi, newsApi, npApi, orderApi, paymentApi, productApi, reviewApi, walletApi, wishlistApi, BONUS_HISTORY_PAGE } from "./services";
 import { hasValidUserToken } from "./auth";
+import { useAuth } from "../auth/AuthContext";
 import { errorStatus } from "./errors";
 import { nextCheck } from "../order/payment";
 import { noRating, ratingBatcher } from "../reviews/reviews";
-import type { AddressRequest, ChangePasswordRequest, SearchFilters, UpdateProfileRequest } from "./types";
+import type { AddressRequest, ChangePasswordRequest, SearchFilters, UpdateProfileRequest, Wishlists } from "./types";
 
 export const useNews = () =>
   useQuery({
@@ -355,5 +356,22 @@ export const useSubmitReview = (productId: number) => {
     mutationFn: ({ rating, text, captchaToken }: { rating: number; text: string; captchaToken: string }) =>
       reviewApi.submit(productId, rating, text, captchaToken),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["reviews", "product", productId] }),
+  });
+};
+
+const WISHLISTS = ["account", "wishlists"];
+
+/** Only of a signed-in client. */
+export const useWishlists = () => {
+  const { isLoggedIn } = useAuth();
+  return useQuery({ queryKey: WISHLISTS, queryFn: wishlistApi.all, enabled: isLoggedIn, staleTime: 60_000 });
+};
+
+/** Every change answers with all lists. */
+export const useWishlistChange = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: () => Promise<Wishlists>) => change(),
+    onSuccess: (lists) => queryClient.setQueryData(WISHLISTS, lists),
   });
 };

@@ -4,6 +4,7 @@ import { countCoupons, type CountedCoupon } from "../coupons/coupon";
 import { coverWith } from "../certificates/certificate";
 import { keepCheckoutDraft } from "../order/draft";
 import type { Stock } from "../order/stock";
+import { joinWishes } from "../wishlists/wishlists";
 import type { CartItem, Coupon, GiftCertificate } from "../api/types";
 
 // Ported from lib/app/bloc/cart_bloc.dart + lib/app/models/cart.dart /
@@ -125,7 +126,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
           const index = prev.findIndex((i) => sameLine(i, item));
           if (index === -1) return [...prev, { ...item, sum }];
           const next = [...prev];
-          next[index] = { ...item, sum };
+          // A present for somebody joins what is there already.
+          const wishes = joinWishes(prev[index].wishes, item.wishes);
+          const count = item.wishes ? Math.max(prev[index].count, wishes.length) : item.count;
+          next[index] = { ...item, count, sum: calculateSum(item, count), ...(wishes.length > 0 && { wishes }) };
           return next;
         });
       },

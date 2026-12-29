@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import { CertificatePair } from "../components/certificates/CertificateView";
@@ -17,6 +17,7 @@ import { useAuth } from "../auth/AuthContext";
 import { GREETING_LENGTH, isEmail, LETTER_LENGTH, parseSum, PRESET_SUMS, rememberSale } from "../certificates/certificate";
 import { formatPhoneDisplay, parsePhoneDigits, toE164 } from "../order/phone";
 import { ROUTES } from "../routes";
+import type { WishRef } from "../api/types";
 import { useSeo } from "../seo/useSeo";
 import { colors } from "../theme/theme";
 
@@ -28,8 +29,10 @@ export default function CertificatesPage() {
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
   const { data: profile } = useProfile();
-  const [sum, setSum] = useState(PRESET_SUMS[2]);
-  const [ownSum, setOwnSum] = useState("");
+  // Opened from somebody's list of presents.
+  const gift = useLocation().state as { sum: number; wish?: WishRef } | null;
+  const [sum, setSum] = useState(gift?.sum ?? PRESET_SUMS[2]);
+  const [ownSum, setOwnSum] = useState(gift && !PRESET_SUMS.includes(gift.sum) ? String(gift.sum) : "");
   const [greeting, setGreeting] = useState("");
   const [buyer, setBuyer] = useState({ name: "", lastname: "", phone: "", email: "" });
   const [recipientEmail, setRecipientEmail] = useState("");
@@ -74,6 +77,7 @@ export default function CertificatesPage() {
         email: buyer.email.trim(),
         recipientEmail: recipientEmail.trim(),
         letter: letter.trim(),
+        wish: gift?.wish,
       });
       if (!isLoggedIn) rememberSale(sale.id);
       navigate(`${ROUTES.certificate}${sale.id}`, { state: { payNow: true } });

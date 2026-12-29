@@ -50,7 +50,7 @@ test("web renewal uses the cookie and preserves session-only choice", async () =
 // client.ts imports its neighbours without an extension, as Vite expects.
 registerHooks({
   resolve: (specifier, context, next) =>
-    next(/^\.\/\w+$/.test(specifier) ? `${specifier}.ts` : specifier, context),
+    next(/^\.{1,2}\/[\w/]+$/.test(specifier) ? `${specifier}.ts` : specifier, context),
 });
 const { httpClient } = await import("../src/api/client.ts");
 const { apiErrorText } = await import("../src/api/errors.ts");
