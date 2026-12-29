@@ -32,6 +32,7 @@ const BonusesPage = lazy(() => import("./pages/BonusesPage"));
 const CertificatesPage = lazy(() => import("./pages/CertificatesPage"));
 const CertificatePage = lazy(() => import("./pages/CertificatePage"));
 const MyCertificatesPage = lazy(() => import("./pages/MyCertificatesPage"));
+const LikesPage = lazy(() => import("./pages/LikesPage"));
 const WishlistsPage = lazy(() => import("./pages/WishlistsPage"));
 const WishlistPage = lazy(() => import("./pages/WishlistPage"));
 const SharedWishlistPage = lazy(() => import("./pages/SharedWishlistPage"));
@@ -86,6 +87,7 @@ export default function App() {
           <Route path={ROUTES.accountAddresses} element={<AddressesPage />} />
           <Route path={ROUTES.accountBonuses} element={<BonusesPage />} />
           <Route path={ROUTES.bonuses} element={<BonusProductsPage />} />
+          <Route path={ROUTES.likes} element={<LikesPage />} />
           <Route path={ROUTES.wishlists} element={<WishlistsPage />} />
           <Route path={`${ROUTES.wishlists}/:id`} element={<WishlistPage />} />
           <Route path={`${ROUTES.wishlist}:shareId`} element={<SharedWishlistPage />} />

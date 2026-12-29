@@ -42,10 +42,12 @@ export const CopyIcon = make(<><rect x="8.500" y="8.500" width="12" height="12" 
 export const EyeOffIcon = make(
   <path d="M4 4l16 16M9.900 5.700A9.500 9.500 0 0 1 12 5.500c5 0 8.300 4 9.500 6.500a13 13 0 0 1-2.700 3.600M6.300 7.700A13 13 0 0 0 2.500 12c1.200 2.500 4.500 6.500 9.500 6.500 1.500 0 2.900-.4 4.100-1M10 10.200a2.800 2.800 0 0 0 3.900 3.900" />,
 );
+const heart = "M12 20.5C5.500 16.300 2.500 12.800 2.500 8.900A5 5 0 0 1 12 6.600a5 5 0 0 1 9.500 2.300c0 3.900-3 7.400-9.500 11.600z";
+export const HeartOutlineIcon = make(<path d={heart} />);
 export function HeartIcon({ size = 13 }: IconProps) {
   return (
     <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="#F5146B" style={{ flexShrink: 0, display: "block" }}>
-      <path d="M12 20.5C5.500 16.300 2.500 12.800 2.500 8.900A5 5 0 0 1 12 6.600a5 5 0 0 1 9.500 2.300c0 3.900-3 7.400-9.500 11.600z" />
+      <path d={heart} />
     </svg>
   );
 }

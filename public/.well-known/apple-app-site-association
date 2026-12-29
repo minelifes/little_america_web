@@ -5,6 +5,7 @@
         "appIDs": ["AMW2VU4ZGD.store.littleamerica.app.littleAmericaApp"],
         "components": [
           { "/": "/wishlist/*", "comment": "A shared list" },
+          { "/": "/wishlists/*", "comment": "The same by the address of its owner's page" },
           { "/": "/product/*", "comment": "A product" },
           { "/": "/products/*", "comment": "Its older address" }
         ]

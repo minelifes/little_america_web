@@ -79,7 +79,7 @@ async function open(path, s, { signedIn = true, width = 1280, height = 1000 } = 
     const api = url.pathname.replace("/api/v2", "");
     const method = request.method();
     const body = () => request.postDataJSON();
-    const mine = () => answer({ mine: s.lists, friends: s.friends });
+    const mine = () => answer({ mine: signedIn === "friend" ? [] : s.lists, friends: s.friends });
     const key = request.headers()["guest-key"];
     const seen = (list) => ({
       isOwner: false, isSaved: s.saved, needsEmail: !signedIn,
@@ -92,9 +92,10 @@ async function open(path, s, { signedIn = true, width = 1280, height = 1000 } = 
     }
     const shared = api.match(/^\/wishlists\/shared\/(\w+)(?:\/items\/(\d+)\/(\w+))?$/);
     if (shared) {
-      const list = s.lists.find((l) => l.shareId === shared[1]);
+      const list = s.lists.find((l) => l.shareId && [l.shareId, l.id].includes(shared[1]));
       if (!list) return answer({ ua: "Такого списку немає" }, 404);
       if (signedIn === "owner") return answer({ ...seen(list), isOwner: true });
+      if (signedIn === "friend" || !signedIn) s.guests = (s.guests ?? 0) + 1;
       if (shared[3] === "mark") {
         if (s.marks[shared[2]]) return answer({ ua: "Цей подарунок уже обрав хтось інший." }, 409);
         s.marks[shared[2]] = { name: body().name || undefined, key, email: body().email };
@@ -359,7 +360,7 @@ test("a shared link of the owner, and one that doesn't work", async () => {
   const { page } = await open("/wishlist/k7Qm2xVaPz", s, { signedIn: "owner" });
   await page.waitForURL(/wishlists\/bd$/);
   await page.goto(`${vite.resolvedUrls.local[0]}wishlist/nothing`);
-  await page.getByText("посилання вже не працює", { exact: false }).waitFor();
+  await page.getByText("чи замінив посилання", { exact: false }).waitFor();
   await page.close();
 });
 
@@ -369,4 +370,42 @@ test("a phone shows a shared list without scrolling to the side", async () => {
   await noSideScroll(page);
   await shot(page, "web-guest-360");
   await page.close();
+});
+
+for (const signedIn of [false, "friend"])
+  test(`the address of the owner's page is public, ${signedIn || "guest"}`, async () => {
+    const s = store();
+    const { page, errors } = await open("/wishlists/bd", s, { signedIn });
+    await page.waitForURL("**/wishlist/k7Qm2xVaPz");
+    await page.getByRole("heading", { name: "День народження" }).waitFor();
+    assert.equal(await page.getByText("ЗМІНИТИ", { exact: true }).count(), 0);
+    await page.goto(page.url().replace("/wishlist/k7Qm2xVaPz", "/wishlists/home"));
+    await page.getByText("власник ще не поділився ним", { exact: false }).waitFor();
+    assert.deepEqual(errors, []);
+  });
+
+test("the owner who isn't signed in is asked before seeing what was picked", async () => {
+  const s = store();
+  const { page, errors } = await open("/wishlists/bd", s);
+  await page.getByText("ПОДІЛИТИСЯ", { exact: true }).waitFor();
+  assert.equal(new URL(page.url()).pathname, "/wishlists/bd");
+  await page.getByRole("button", { name: "Акаунт" }).or(page.getByRole("button", { name: /account/i })).first().click();
+  await page.getByText("Вийти", { exact: true }).click();
+  await page.getByText("Це ваш список?", { exact: false }).waitFor();
+  assert.equal(s.guests ?? 0, 0);
+  assert.equal(await page.getByText("Марія").count(), 0);
+  await shot(page, "web-own-signed-out");
+  await page.getByText("ВІДКРИТИ ЯК ГІСТЬ").click();
+  await page.waitForURL("**/wishlist/k7Qm2xVaPz");
+  assert.deepEqual(errors, []);
+});
+
+test("a list that was made on another device opens for its owner by the link", async () => {
+  const s = store();
+  const { page } = await open("/wishlists", s, { signedIn: "owner" });
+  await page.getByText("Для дому").waitFor();
+  s.lists.push({ id: "new", title: "Новосілля", icon: "🏠", shareId: "newLink", marksOn: true, items: [] });
+  await page.evaluate(() => { history.pushState(null, "", "/wishlist/newLink"); dispatchEvent(new PopStateEvent("popstate")); });
+  await page.getByRole("heading", { name: "Новосілля" }).waitFor();
+  assert.equal(new URL(page.url()).pathname, "/wishlists/new");
 });

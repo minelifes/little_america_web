@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Header from "../components/layout/Header";
 import Footer from "../components/layout/Footer";
 import ToProductButton from "../components/common/ToProductButton";
+import LikesSwitch from "../components/likes/LikesSwitch";
 import WishlistEditorDialog from "../components/wishlists/WishlistEditorDialog";
 import { BellIcon, PlusIcon } from "../components/wishlists/icons";
 import { ListIcon, WishPicture } from "../components/wishlists/parts";
@@ -27,6 +28,7 @@ export default function WishlistsPage() {
 
   return (
     <WishPage>
+      <LikesSwitch />
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "space-between", alignItems: "center", mb: "26px" }}>
         <Box component="h1" sx={{ m: 0, fontSize: { xs: 24, sm: 30 }, fontWeight: 700 }}>
           Мої бажанки

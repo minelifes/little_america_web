@@ -10,6 +10,7 @@ import PackageIcon from "../common/PackageIcon";
 import AlreadyInCart from "./AlreadyInCart";
 import ImageGallery from "./ImageGallery";
 import SmellSelector from "./SmellSelector";
+import LikeButton from "../likes/LikeButton";
 import WishButton from "../wishlists/WishButton";
 import { RatingSummary } from "../reviews/RatingStars";
 import { storageImageUrl } from "../../api/constants";
@@ -68,10 +69,13 @@ export default function ProductDescription({ product }: { product: ProductModel 
           <Box component="h1" sx={{ m: 0, fontSize: 20, fontWeight: 700, lineHeight: "normal" }}>
             {product.title}
           </Box>
-          <WishButton
-            product={{ id: product.id, title: product.title, price: finalPrice, image: product.images[0]?.url ?? "" }}
-            smellId={selectedSmellId ?? undefined}
-          />
+          <Box sx={{ display: "flex", gap: 1, flexShrink: 0 }}>
+            <LikeButton productId={product.id} />
+            <WishButton
+              product={{ id: product.id, title: product.title, price: finalPrice, image: product.images[0]?.url ?? "" }}
+              smellId={selectedSmellId ?? undefined}
+            />
+          </Box>
         </Box>
         <Box sx={{ mt: 1, fontSize: 14, color: "rgba(0,0,0,0.54)" }}>{product.subTitle}</Box>
         <Box

@@ -37,12 +37,14 @@ export default function SharedWishlistPage() {
   });
   useSeo({ title: data ? `${data.list.icon} ${data.list.title}` : "Бажанки", noindex: true });
 
-  if (data?.isOwner) return <Navigate to={`${ROUTES.wishlists}/${data.list.id}`} replace />;
+  if (data?.isOwner) return <Navigate to={`${ROUTES.wishlists}/${data.list.id}`} state={{ isOwner: true }} replace />;
+  // Opened by the address of the owner's page.
+  if (data?.list.shareId && data.list.shareId !== shareId) return <Navigate to={`${ROUTES.wishlist}${data.list.shareId}`} replace />;
   return (
     <WishPage>
       {isLoading && <Skeleton variant="rounded" height={80} />}
       {!data && error && errorStatus(error) === 404 && (
-        <Empty text="Такого списку немає або посилання вже не працює. Попросіть друга надіслати нове.">
+        <Empty text="Такого списку немає, або власник ще не поділився ним чи замінив посилання. Попросіть друга надіслати нове.">
           <ToProductButton text="НА ГОЛОВНУ" width={200} height={44} to={ROUTES.home} />
         </Empty>
       )}

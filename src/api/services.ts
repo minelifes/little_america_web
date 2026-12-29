@@ -90,6 +90,15 @@ export const categoryApi = {
 };
 
 // Ported from lib/app/networking/services/product_api.dart
+/** Liked products of the signed-in client, the same as in the app. Every answer is the whole list, newest first. */
+export const likeApi = {
+  list: async (): Promise<number[]> => (await httpClient.get<{ ids: number[] }>("/api/v2/liked")).data.ids,
+  /** Adds the likes collected without an account, removes nothing. */
+  merge: async (ids: number[]): Promise<number[]> => (await httpClient.post<{ ids: number[] }>("/api/v2/liked/merge", { ids })).data.ids,
+  set: async (id: number, liked: boolean): Promise<number[]> =>
+    (await httpClient.request<{ ids: number[] }>({ url: `/api/v2/liked/${id}`, method: liked ? "put" : "delete" })).data.ids,
+};
+
 export const productApi = {
   getLast: async (
     limit: number,

@@ -78,6 +78,29 @@ export const joinWishes = (now: WishRef[] = [], added: WishRef[] = []): WishRef[
   ...added,
 ];
 
+const OWN = "OwnWishlists";
+
+const ownLists = (): string[] => {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(OWN) ?? "[]");
+    return Array.isArray(ids) ? ids.map(String) : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Lists whose owner used this browser. Without signing in they would see what friends picked, so they are asked first. */
+export const isOwnList = (id: string) => ownLists().includes(id);
+
+export function rememberOwnList(id: string) {
+  if (isOwnList(id)) return;
+  try {
+    localStorage.setItem(OWN, JSON.stringify([id, ...ownLists()].slice(0, 100)));
+  } catch {
+    // Private browsing.
+  }
+}
+
 const KEY = "GuestKey";
 const NAME = "GuestName";
 const EMAIL = "GuestEmail";

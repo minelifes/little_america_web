@@ -6,7 +6,7 @@ import SearchField from "./SearchField";
 import SearchResultsDropdown from "./SearchResultsDropdown";
 import CartButton from "./CartButton";
 import AccountButton from "./AccountButton";
-import WishlistsButton from "./WishlistsButton";
+import LikesButton from "./LikesButton";
 import { leftBumpPillPath } from "./headerShapes";
 import { useBonusesOn } from "../../api/hooks";
 import { ROUTES } from "../../routes";
@@ -120,7 +120,7 @@ export default function HeaderDesktop() {
             onChange={setSearchValue}
             onToggle={() => (isSearchVisible ? closeSearch() : setSearchVisible(true))}
           />
-          <WishlistsButton />
+          <LikesButton />
           <AccountButton />
           <CartButton />
         </Box>

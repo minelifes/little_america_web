@@ -4,6 +4,7 @@ import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlin
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import ConfirmationNumberOutlinedIcon from "@mui/icons-material/ConfirmationNumberOutlined";
+import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import BookmarkBorderIcon from "@mui/icons-material/BookmarkBorder";
 import CardGiftcardIcon from "@mui/icons-material/CardGiftcard";
 import PlaceOutlinedIcon from "@mui/icons-material/PlaceOutlined";
@@ -141,6 +142,14 @@ export default function AccountScreen() {
             onClick={() => {
               auth.close();
               navigate(ROUTES.accountCoupons);
+            }}
+          />
+          <AccountMenuRow
+            icon={<FavoriteBorderIcon sx={{ fontSize: 22 }} />}
+            label="Обране"
+            onClick={() => {
+              auth.close();
+              navigate(ROUTES.likes);
             }}
           />
           <AccountMenuRow

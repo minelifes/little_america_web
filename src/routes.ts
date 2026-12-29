@@ -41,6 +41,8 @@ export const ROUTES = {
   accountCertificates: "/account/certificates",
   accountAddresses: "/account/addresses",
   accountBonuses: "/account/bonuses",
+  // "Обране": products with a heart, the same address as in the app.
+  likes: "/likes",
   // "Бажанки": lists of the client, and the one that somebody shared.
   wishlists: "/wishlists",
   wishlist: "/wishlist/",

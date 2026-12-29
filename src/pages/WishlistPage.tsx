@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Skeleton from "@mui/material/Skeleton";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import FlatTextField from "../components/common/FlatTextField";
 import ToProductButton from "../components/common/ToProductButton";
 import ShareWishlistDialog from "../components/wishlists/ShareWishlistDialog";
@@ -18,7 +18,7 @@ import { useWishlistChange, useWishlists } from "../api/hooks";
 import { wishlistApi } from "../api/services";
 import type { Wish, Wishlist, Wishlists } from "../api/types";
 import { parseSum, PRESET_SUMS } from "../certificates/certificate";
-import { daysLeft, eventText } from "../wishlists/wishlists";
+import { daysLeft, eventText, isOwnList, rememberOwnList } from "../wishlists/wishlists";
 import { ROUTES } from "../routes";
 import { useSeo } from "../seo/useSeo";
 import { colors } from "../theme/theme";
@@ -26,16 +26,46 @@ import { Empty, WishPage } from "./WishlistsPage";
 
 /** One list of its owner. What friends picked is hidden until the owner asks, and again on the next visit. */
 export default function WishlistPage() {
-  const { id } = useParams();
-  const { isLoggedIn } = useAuth();
-  const { data, isLoading, isError } = useWishlists();
+  const { id = "" } = useParams();
+  const { isLoggedIn, open } = useAuth();
+  const isOwner = (useLocation().state as { isOwner?: boolean } | null)?.isOwner === true;
+  const { data, isLoading, isError, refetch } = useWishlists();
+  const [seen, setSeen] = useState<string>();
+  const [isChecked, setIsChecked] = useState(false);
   const list = data?.mine.find((l) => l.id === id);
   useSeo({ title: list?.title ?? "Бажанки", noindex: true });
 
-  if (!isLoggedIn || (data && !list)) return <Navigate to={ROUTES.wishlists} replace />;
+  if (list && seen !== list.id) setSeen(list.id);
+  const isMissing = data !== undefined && !list;
+  useEffect(() => {
+    if (seen) rememberOwnList(seen);
+  }, [seen]);
+  useEffect(() => {
+    // Made a moment ago on another device.
+    if (isOwner && isMissing) void refetch().finally(() => setIsChecked(true));
+  }, [isOwner, isMissing, refetch]);
+
+  // Whoever isn't the owner sees what a shared link shows.
+  const guestPage = `${ROUTES.wishlist}${id}`;
+  if (!isLoggedIn) {
+    if (!isOwnList(id)) return <Navigate to={guestPage} replace />;
+    return (
+      <WishPage>
+        <Empty text="Це ваш список? Увійдіть, щоб не побачити випадково, що обрали друзі.">
+          <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1 }}>
+            <ToProductButton text="УВІЙТИ" width={160} height={44} icon={() => null} onClick={() => open()} />
+            <ToProductButton text="ВІДКРИТИ ЯК ГІСТЬ" outlined width={220} height={44} icon={() => null} to={guestPage} />
+          </Box>
+        </Empty>
+      </WishPage>
+    );
+  }
+  // Just deleted.
+  if (isMissing && (seen === id || isChecked)) return <Navigate to={ROUTES.wishlists} replace />;
+  if (isMissing && !isOwner) return <Navigate to={guestPage} replace />;
   return (
     <WishPage>
-      {isLoading && <Skeleton variant="rounded" height={80} />}
+      {(isLoading || isMissing) && <Skeleton variant="rounded" height={80} />}
       {isError && !list && <Empty text="Не вдалося завантажити список. Оновіть сторінку." />}
       {list && <Content key={list.id} list={list} />}
     </WishPage>

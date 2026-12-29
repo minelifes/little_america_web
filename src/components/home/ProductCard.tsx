@@ -3,6 +3,7 @@ import Box from "@mui/material/Box";
 import EarnedBonuses from "../common/EarnedBonuses";
 import NetworkImage from "../common/NetworkImage";
 import ToProductButton from "../common/ToProductButton";
+import LikeButton from "../likes/LikeButton";
 import WishButton from "../wishlists/WishButton";
 import PackageIcon from "../common/PackageIcon";
 import { RatingSummary } from "../reviews/RatingStars";
@@ -78,7 +79,8 @@ export default function ProductCard({ product, width = 264, badgeText, priority 
     <Box sx={{ width, minHeight: 404, display: "flex", flexDirection: "column" }}>
       <Box sx={{ width, height: 200, flexShrink: 0, position: "relative" }}>
         <NetworkImage src={prepareImageUrl(product.image)} alt={product.title} priority={priority} />
-        <WishButton product={{ id: product.id, title: product.title, price: finalPrice, image: product.image }} top={badge ? 40 : 8} />
+        <LikeButton productId={product.id} top={badge ? 40 : 8} />
+        <WishButton product={{ id: product.id, title: product.title, price: finalPrice, image: product.image }} top={badge ? 90 : 58} />
         {badge && (
           <Box
             sx={{
