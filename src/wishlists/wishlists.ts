@@ -63,6 +63,9 @@ export const shareLink = (shareId: string) => `https://littleamerica.store/wishl
 export const wishPrice = (wish: Wish): number | undefined =>
   wish.certificateSum ?? (wish.product && wish.product.price * ((100 - wish.product.discount) / 100));
 
+/** A certificate never runs out. */
+export const canBuyWish = (wish: Wish) => wish.certificateSum !== undefined || Boolean(wish.product?.available && wish.product.isInStore);
+
 export const wishTitle = (wish: Wish) =>
   wish.certificateSum !== undefined ? "Подарунковий сертифікат" : (wish.product?.title ?? "Товару більше немає");
 
@@ -77,6 +80,7 @@ export const joinWishes = (now: WishRef[] = [], added: WishRef[] = []): WishRef[
 
 const KEY = "GuestKey";
 const NAME = "GuestName";
+const EMAIL = "GuestEmail";
 let keyNow: string | undefined;
 
 /** Known only to this browser: a guest who marked a present can take the mark back. */
@@ -98,12 +102,15 @@ export function guestKey(): string {
   return keyNow;
 }
 
-/** The name the guest typed the last time. */
-export function guestName(name?: string): string {
+function remembered(key: string, value?: string): string {
   try {
-    if (name !== undefined) localStorage.setItem(NAME, name);
-    return localStorage.getItem(NAME) ?? "";
+    if (value !== undefined) localStorage.setItem(key, value);
+    return localStorage.getItem(key) ?? "";
   } catch {
-    return name ?? "";
+    return value ?? "";
   }
 }
+
+/** What the guest typed the last time. */
+export const guestName = (name?: string) => remembered(NAME, name);
+export const guestEmail = (email?: string) => remembered(EMAIL, email);

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Box from "@mui/material/Box";
 import { Link } from "react-router-dom";
 import type { Wish } from "../../api/types";
-import { wishAbout, wishPrice, wishTitle } from "../../wishlists/wishlists";
+import { canBuyWish, wishAbout, wishPrice, wishTitle } from "../../wishlists/wishlists";
 import { colors } from "../../theme/theme";
 import { ROUTES } from "../../routes";
 import { HeartIcon } from "./icons";
@@ -16,7 +16,7 @@ export default function WishCard({ wish, isTaken = false, children }: { wish: Wi
   const price = wishPrice(wish);
   const to = wish.certificateSum !== undefined ? ROUTES.certificates : wish.product?.available ? `${ROUTES.product}${wish.product.id}` : undefined;
   const about = wishAbout(wish);
-  const outOfStock = wish.certificateSum === undefined && !(wish.product?.isInStore && wish.product.available);
+  const left = wish.product?.left;
   const content = (
     <>
       <Box sx={{ height: 200, opacity: isTaken ? 0.5 : 1, borderRadius: "16px", overflow: "hidden" }}>
@@ -45,7 +45,11 @@ export default function WishCard({ wish, isTaken = false, children }: { wish: Wi
       <Box sx={{ flex: 1 }} />
       <Box sx={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 1.5 }}>
         {price !== undefined && <Box sx={{ fontSize: 16, fontWeight: 700 }}>{price.toFixed(2)} ₴</Box>}
-        {outOfStock && <Box sx={{ fontSize: 12, fontWeight: 700, color: "#e53935" }}>немає в наявності</Box>}
+        {!canBuyWish(wish) ? (
+          <Box sx={{ fontSize: 13, fontWeight: 700, color: "#d32f2f" }}>Немає в наявності</Box>
+        ) : (
+          left && <Box sx={{ fontSize: 13, fontWeight: 700, color: DARK_PINK }}>{left === 1 ? "Залишилась 1 шт." : `Залишилось ${left} шт.`}</Box>
+        )}
       </Box>
       {children}
     </Box>

@@ -780,6 +780,8 @@ export interface WishProduct {
   discount: number;
   image: string;
   isInStore: boolean;
+  /** Only when almost nothing is left. */
+  left?: number;
   /** The store sells it. */
   available: boolean;
 }
@@ -793,6 +795,8 @@ export interface SharedWishlist {
   list: Wishlist;
   isOwner: boolean;
   isSaved: boolean;
+  /** The store has no address to write to when a picked present runs out. */
+  needsEmail?: boolean;
 }
 
 export interface WishlistRequest {

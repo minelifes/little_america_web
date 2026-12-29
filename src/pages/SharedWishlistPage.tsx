@@ -16,11 +16,13 @@ import { storageImageUrl } from "../api/constants";
 import { apiErrorText, errorStatus } from "../api/errors";
 import { wishlistApi } from "../api/services";
 import type { SharedWishlist, Wish } from "../api/types";
-import { daysLeft, eventText, guestName, wishAbout, wishPrice, wishTitle } from "../wishlists/wishlists";
+import { canBuyWish, daysLeft, eventText, guestEmail, guestName, wishAbout, wishPrice, wishTitle } from "../wishlists/wishlists";
 import { ROUTES } from "../routes";
 import { useSeo } from "../seo/useSeo";
 import { colors } from "../theme/theme";
 import { Empty, WishPage } from "./WishlistsPage";
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /** A list that somebody shared. No account is needed. */
 export default function SharedWishlistPage() {
@@ -99,7 +101,6 @@ function Content({ data, shareId, queryKey }: { data: SharedWishlist; shareId: s
     });
     cart.open();
   };
-  const canBuy = (wish: Wish) => wish.certificateSum !== undefined || (wish.product !== undefined && wish.product.available && wish.product.isInStore);
 
   return (
     <>
@@ -165,9 +166,9 @@ function Content({ data, shareId, queryKey }: { data: SharedWishlist; shareId: s
                     <Box sx={{ display: "flex", gap: 1 }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         {mark || !list.marksOn ? (
-                          <ToProductButton text="КУПИТИ" width="100%" height={44} disabled={!canBuy(wish)} icon={(color) => <PackageIcon color={color} width={16} />} onClick={() => buy(wish)} />
+                          <ToProductButton text="КУПИТИ" width="100%" height={44} disabled={!canBuyWish(wish)} icon={(color) => <PackageIcon color={color} width={16} />} onClick={() => buy(wish)} />
                         ) : (
-                          <ToProductButton text="Я ПОДАРУЮ" width="100%" height={44} disabled={isBusy} icon={() => null} onClick={() => setMarking(wish)} />
+                          <ToProductButton text="Я ПОДАРУЮ" width="100%" height={44} disabled={isBusy || !canBuyWish(wish)} icon={() => null} onClick={() => setMarking(wish)} />
                         )}
                       </Box>
                       {mark && (
@@ -176,8 +177,8 @@ function Content({ data, shareId, queryKey }: { data: SharedWishlist; shareId: s
                         </SquareButton>
                       )}
                       {!mark && list.marksOn && (
-                        <SquareButton label="Купити" disabled={!canBuy(wish)} onClick={() => buy(wish)}>
-                          <PackageIcon color={canBuy(wish) ? "#161616" : "#c4c4c4"} width={17} />
+                        <SquareButton label="Купити" disabled={!canBuyWish(wish)} onClick={() => buy(wish)}>
+                          <PackageIcon color={canBuyWish(wish) ? "#161616" : "#c4c4c4"} width={17} />
                         </SquareButton>
                       )}
                     </Box>
@@ -191,12 +192,13 @@ function Content({ data, shareId, queryKey }: { data: SharedWishlist; shareId: s
       {marking && (
         <MarkDialog
           wish={marking}
-          canBuy={canBuy(marking)}
+          needsEmail={Boolean(data.needsEmail) && marking.certificateSum === undefined}
           isBusy={isBusy}
           onClose={() => setMarking(null)}
-          onMark={(name, isBuying) => {
+          onMark={(name, email, isBuying) => {
             guestName(name);
-            void run(() => wishlistApi.mark(shareId, marking.id, name)).then((done) => {
+            if (email !== undefined) guestEmail(email);
+            void run(() => wishlistApi.mark(shareId, marking.id, name, email || undefined)).then((done) => {
               setMarking(null);
               if (done && isBuying) buy(marking);
             });
@@ -207,8 +209,23 @@ function Content({ data, shareId, queryKey }: { data: SharedWishlist; shareId: s
   );
 }
 
-function MarkDialog({ wish, canBuy, isBusy, onClose, onMark }: { wish: Wish; canBuy: boolean; isBusy: boolean; onClose: () => void; onMark: (name: string, isBuying: boolean) => void }) {
-  const [name, setName] = useState(guestName);
+interface MarkDialogProps {
+  wish: Wish;
+  needsEmail: boolean;
+  isBusy: boolean;
+  onClose: () => void;
+  onMark: (name: string, email: string | undefined, isBuying: boolean) => void;
+}
+
+function MarkDialog({ wish, needsEmail, isBusy, onClose, onMark }: MarkDialogProps) {
+  const [name, setName] = useState(() => guestName());
+  const [email, setEmail] = useState(() => guestEmail());
+  const [isWrong, setIsWrong] = useState(false);
+  const mark = (isBuying: boolean) => {
+    const address = email.trim();
+    if (needsEmail && address && !EMAIL.test(address)) return setIsWrong(true);
+    onMark(name.trim(), needsEmail ? address : undefined, isBuying);
+  };
   const price = wishPrice(wish);
   return (
     <WishDialog title="Ви подаруєте це?" onClose={onClose}>
@@ -230,15 +247,36 @@ function MarkDialog({ wish, canBuy, isBusy, onClose, onMark }: { wish: Wish; can
         <FlatTextField value={name} inputProps={{ "aria-label": "Ваше ім’я", maxLength: 60 }} onChange={(e) => setName(e.target.value)} />
         <Box sx={{ mt: "6px", fontSize: 13, color: colors.additionalTextColor }}>Його побачать інші гості</Box>
       </Box>
+      {needsEmail && (
+        <Box>
+          <Box sx={{ mb: 1, fontSize: 14, fontWeight: 700 }}>
+            Email <Box component="span" sx={{ fontWeight: 400, color: colors.additionalTextColor }}>(необов’язково)</Box>
+          </Box>
+          <FlatTextField
+            type="email"
+            autoComplete="email"
+            value={email}
+            error={isWrong}
+            inputProps={{ "aria-label": "Email", "aria-invalid": isWrong, maxLength: 200 }}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setIsWrong(false);
+            }}
+          />
+          <Box role={isWrong ? "alert" : undefined} sx={{ mt: "6px", fontSize: 13, color: isWrong ? "#d32f2f" : colors.additionalTextColor }}>
+            {isWrong ? "Перевірте адресу" : "Напишемо, якщо товар закінчується. Адресу ніхто не побачить"}
+          </Box>
+        </Box>
+      )}
       <Box sx={{ backgroundColor: SOFT, borderRadius: "14px", p: "12px 14px", fontSize: 13, lineHeight: 1.5 }}>
         {wish.certificateSum !== undefined
           ? "Позначку побачать інші гості й оберуть щось інше."
           : "Позначка не резервує товар у магазині. Щоб він точно дістався вам, купіть одразу."}
       </Box>
-      {canBuy && (
-        <ToProductButton text="ПОЗНАЧИТИ Й КУПИТИ" width="100%" height={48} disabled={isBusy} icon={(color) => <PackageIcon color={color} width={17} />} onClick={() => onMark(name.trim(), true)} />
+      {canBuyWish(wish) && (
+        <ToProductButton text="ПОЗНАЧИТИ Й КУПИТИ" width="100%" height={48} disabled={isBusy} icon={(color) => <PackageIcon color={color} width={17} />} onClick={() => mark(true)} />
       )}
-      <ToProductButton text="ЛИШЕ ПОЗНАЧИТИ" outlined width="100%" height={48} disabled={isBusy} icon={() => null} onClick={() => onMark(name.trim(), false)} />
+      <ToProductButton text="ЛИШЕ ПОЗНАЧИТИ" outlined width="100%" height={48} disabled={isBusy} icon={() => null} onClick={() => mark(false)} />
     </WishDialog>
   );
 }

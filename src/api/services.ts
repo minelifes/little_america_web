@@ -590,8 +590,8 @@ export const wishlistApi = {
     (await httpClient.get<{ itemId: number; name?: string }[]>(`${wishlists}/${id}/marks`)).data,
 
   shared: async (shareId: string): Promise<SharedWishlist> => (await httpClient.get<SharedWishlist>(sharedList(shareId))).data,
-  mark: async (shareId: string, item: number, name: string): Promise<SharedWishlist> =>
-    (await httpClient.post<SharedWishlist>(`${sharedList(shareId)}/items/${item}/mark`, { name })).data,
+  mark: async (shareId: string, item: number, name: string, email?: string): Promise<SharedWishlist> =>
+    (await httpClient.post<SharedWishlist>(`${sharedList(shareId)}/items/${item}/mark`, { name, email })).data,
   unmark: async (shareId: string, item: number): Promise<SharedWishlist> =>
     (await httpClient.post<SharedWishlist>(`${sharedList(shareId)}/items/${item}/unmark`)).data,
   keep: async (shareId: string, on: boolean): Promise<SharedWishlist> => {

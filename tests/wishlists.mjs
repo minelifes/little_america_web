@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
-import { countdown, dayCount, daysLeft, dayText, eventText, firstEmoji, joinWishes, wishAbout, wishCount, wishPrice } from "../src/wishlists/wishlists.ts";
+import { canBuyWish, countdown, dayCount, daysLeft, dayText, eventText, firstEmoji, joinWishes, wishAbout, wishCount, wishPrice } from "../src/wishlists/wishlists.ts";
 
 const now = new Date(2026, 11, 28, 23, 30);
 
@@ -82,7 +82,7 @@ async function open(path, s, { signedIn = true, width = 1280, height = 1000 } = 
     const mine = () => answer({ mine: s.lists, friends: s.friends });
     const key = request.headers()["guest-key"];
     const seen = (list) => ({
-      isOwner: false, isSaved: s.saved,
+      isOwner: false, isSaved: s.saved, needsEmail: !signedIn,
       list: { ...list, owner: "Олена", items: list.items.map((w) => (s.marks[w.id] ? { ...w, mark: { mine: s.marks[w.id].key === key, name: s.marks[w.id].name, bought: false } } : w)) },
     });
     s.asked.push(`${method} ${api}`);
@@ -97,7 +97,7 @@ async function open(path, s, { signedIn = true, width = 1280, height = 1000 } = 
       if (signedIn === "owner") return answer({ ...seen(list), isOwner: true });
       if (shared[3] === "mark") {
         if (s.marks[shared[2]]) return answer({ ua: "Цей подарунок уже обрав хтось інший." }, 409);
-        s.marks[shared[2]] = { name: body().name || undefined, key };
+        s.marks[shared[2]] = { name: body().name || undefined, key, email: body().email };
       }
       if (shared[3] === "unmark") delete s.marks[shared[2]];
       return answer(seen(list));
@@ -260,11 +260,17 @@ test("a guest picks, changes their mind and buys", async () => {
   const velvet = main.getByRole("article").filter({ hasText: "Velvet Petals" });
   await velvet.getByText("Я ПОДАРУЮ").click();
   await page.getByLabel("Ваше ім’я").fill("Андрій");
+  await page.getByLabel("Email", { exact: true }).fill("andrii@");
+  await page.getByText("ЛИШЕ ПОЗНАЧИТИ").click();
+  await page.getByText("Перевірте адресу").waitFor();
+  assert.equal(Object.keys(s.marks).length, 1, "nothing is sent with a wrong address");
+  await page.getByLabel("Email", { exact: true }).fill("andrii@example.com");
   await shot(page, "web-mark");
   await page.getByText("ЛИШЕ ПОЗНАЧИТИ").click();
   await velvet.getByText("Ви подаруєте це").waitFor();
   await shot(page, "web-guest");
   assert.equal(Object.values(s.marks)[1].name, "Андрій");
+  assert.equal(Object.values(s.marks)[1].email, "andrii@example.com");
   assert.match(Object.values(s.marks)[1].key, /^[0-9a-f]{40}$/);
   await velvet.getByLabel("Скасувати").click();
   await velvet.getByText("Я ПОДАРУЮ").click();
@@ -293,6 +299,37 @@ test("a guest picks, changes their mind and buys", async () => {
   assert.deepEqual(s.sales[0].wish, { shareId: "k7Qm2xVaPz", itemId: s.lists[0].items[3].id });
   assert.equal(s.sales[0].key, Object.values(s.marks)[1].key);
   assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("what is almost or already sold out", async () => {
+  assert.deepEqual([{ certificateSum: 5 }, { product: { available: true, isInStore: true } }, { product: { available: false, isInStore: true } }, {}].map(canBuyWish), [true, true, false, false]);
+  const s = store();
+  const [slippers, velvet, cake] = s.lists[0].items;
+  s.marks = {};
+  slippers.product.left = 2;
+  velvet.product.left = 1;
+  cake.product.isInStore = false;
+  for (const width of [1280, 360]) {
+    const { page, errors } = await open("/wishlist/k7Qm2xVaPz", s, { width });
+    const card = (text) => page.locator("main").getByRole("article").filter({ hasText: text });
+    await card("Пухнасті").getByText("Залишилось 2 шт.").waitFor();
+    await card("Velvet Petals").getByText("Залишилась 1 шт.").waitFor();
+    await card("Strawberry").getByText("Немає в наявності").waitFor();
+    assert.equal(await card("Strawberry").getByRole("button", { name: "Я ПОДАРУЮ" }).isDisabled(), true);
+    assert.equal(await card("Strawberry").getByLabel("Купити").isDisabled(), true);
+    await noSideScroll(page);
+    await shot(page, `web-stock-${width}`);
+    // The address of a client is known.
+    await card("Velvet Petals").getByText("Я ПОДАРУЮ").click();
+    await page.getByLabel("Ваше ім’я").waitFor();
+    assert.equal(await page.getByLabel("Email", { exact: true }).count(), 0);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  const { page } = await open("/wishlists/bd", s);
+  await page.locator("main").getByText("Залишилась 1 шт.").waitFor();
+  await page.locator("main").getByText("Немає в наявності").waitFor();
   await page.close();
 });
 
